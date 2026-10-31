@@ -601,8 +601,8 @@ function renderInspector() {
     const pending = document.createElement('p');
     pending.className = 'pending-note';
     pending.textContent = node.bpmnPath
-      ? `BPMN editable con bpmn-js: ${node.bpmnPath}. Usa ⇢ para abrirlo en Vista o Edición.`
-      : 'BPMN editable con bpmn-js: usa ⇢ para abrir el flujo asociado.';
+      ? `BPMN importado: ${node.bpmnPath}. Usa ⇢ para abrirlo en Vista o Edición.`
+      : 'sin BPMN';
     inspectorBody.appendChild(pending);
   }
 

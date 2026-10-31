@@ -84,12 +84,34 @@ const statusLabels = {
   borrador: 'Borrador',
   deuda: 'BPMN con deuda',
   texto: 'Solo texto',
-  'no-existe': 'No existe',
+  'no-existe': 'sin BPMN',
   pausa: 'En pausa',
 };
 
 const statusTone = (status) => status === 'valido' ? 'ok' : ['borrador', 'deuda', 'pausa'].includes(status) ? 'warn' : 'off';
 const safeId = (value) => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+
+// Mapeo de IDs de proceso del inventario a archivos BPMN importados.
+// Los 16 BPMN provienen de atlas-prod-deploy/src/src/bpmn/seeds.
+const PROCESS_TO_BPMN = {
+  'AL-1': 'alianzas_como_nace_una_alianza',
+  'IN-1': 'finanzas_como_entra_un_peso_a_la_cuenta',
+  'IN-2': 'finanzas_como_se_le_paga_a_alguien',
+  'IN-3': 'finanzas_la_quincena',
+  'IN-4': 'legal_como_se_firma_un_contrato',
+  'IN-6': 'soporte_como_se_resuelve_un_problema_de_un_cliente',
+  'IN-10': 'ia_como_se_convierte_un_trabajo_repetitivo_en_un_agente',
+  'IN-11': 'ia_como_se_usa_la_ia_en_rr_aliados',
+  'IN-12': 'gobierno_como_se_gobierna_la_documentacion',
+  'IN-13': 'informacion_de_donde_sale_la_respuesta',
+  'IN-16': 'finanzas_como_entra_y_se_sale_la_plata',
+  'DM-2': 'ventas_como_una_oportunidad_se_convierte_en_cliente',
+  'DM-3': 'desarrollo_como_llega_un_producto_de_software_a_produccion',
+  'CP-2': 'produccion_como_se_hace_una_pieza',
+  'RE-3': 'clientes_que_pasa_despues_de_que_firman',
+  'CP-5': 'clientes_que_pasa_despues_de_entregar',
+  'RO-3': 'clientes_que_pasa_despues_de_que_firman',
+};
 
 // Se conservan los IDs de los dos bots que ya eran públicos. Los demás son
 // estables y no dependen de nombres de personas, clientes o proyectos reales.
@@ -312,7 +334,8 @@ export function createRRGraph(localData = localOverrides) {
         const processId = `process-${safeId(id)}`;
         const processX = lineX + (processIndex - (processList.length - 1) / 2) * 230;
         const processY = stageY + 132;
-        addNode({
+        const bpmnName = PROCESS_TO_BPMN[id];
+        const node = {
           id: processId,
           title: `${id} · ${title}`,
           shortTitle: id,
@@ -329,7 +352,9 @@ export function createRRGraph(localData = localOverrides) {
           lineId: line.id,
           stage: stageId,
           source: 'atlas_mapa/inventario_v0.md',
-        });
+        };
+        if (bpmnName) node.bpmnPath = `src/bpmn/${bpmnName}.bpmn`;
+        addNode(node);
         addEdge(stageNodeId, processId);
       });
     }

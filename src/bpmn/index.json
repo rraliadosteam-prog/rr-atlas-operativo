@@ -1,0 +1,23 @@
+{
+  "comment": "Mapeo inverso: cada BPMN importado apunta al nodo de proceso del árbol RR.",
+  "source": "atlas-prod-deploy/src/src/bpmn/seeds",
+  "items": [
+    { "processId": "process-al-1", "file": "alianzas_como_nace_una_alianza.bpmn", "title": "AL-1 · Alianzas y referidos" },
+    { "processId": "process-in-1", "file": "finanzas_como_entra_un_peso_a_la_cuenta.bpmn", "title": "IN-1 · Cobro y facturación a clientes" },
+    { "processId": "process-in-2", "file": "finanzas_como_se_le_paga_a_alguien.bpmn", "title": "IN-2 · Pago a colaboradores" },
+    { "processId": "process-in-3", "file": "finanzas_la_quincena.bpmn", "title": "IN-3 · La quincena y decisión de caja" },
+    { "processId": "process-in-4", "file": "legal_como_se_firma_un_contrato.bpmn", "title": "IN-4 · Firma de contratos" },
+    { "processId": "process-in-6", "file": "soporte_como_se_resuelve_un_problema_de_un_cliente.bpmn", "title": "IN-6 · Soporte a clientes" },
+    { "processId": "process-in-10", "file": "ia_como_se_convierte_un_trabajo_repetitivo_en_un_agente.bpmn", "title": "IN-10 · Convertir trabajo repetitivo en un agente" },
+    { "processId": "process-in-11", "file": "ia_como_se_usa_la_ia_en_rr_aliados.bpmn", "title": "IN-11 · Elegir y usar herramientas de IA" },
+    { "processId": "process-in-12", "file": "gobierno_como_se_gobierna_la_documentacion.bpmn", "title": "IN-12 · Gobierno documental" },
+    { "processId": "process-in-13", "file": "informacion_de_donde_sale_la_respuesta.bpmn", "title": "IN-13 · De dónde sale una respuesta" },
+    { "processId": "process-in-16", "file": "finanzas_como_entra_y_se_sale_la_plata.bpmn", "title": "IN-16 · Flujo de la plata de RR" },
+    { "processId": "process-dm-2", "file": "ventas_como_una_oportunidad_se_convierte_en_cliente.bpmn", "title": "DM-2 · Diagnóstico, propuesta, precontrato y firma" },
+    { "processId": "process-dm-3", "file": "desarrollo_como_llega_un_producto_de_software_a_produccion.bpmn", "title": "DM-3 · Brief, arquitectura, prototipo, QA y deploy" },
+    { "processId": "process-cp-2", "file": "produccion_como_se_hace_una_pieza.bpmn", "title": "CP-2 · Producción de una pieza y publicación" },
+    { "processId": "process-re-3", "file": "clientes_que_pasa_despues_de_que_firman.bpmn", "title": "RE-3 · Onboarding y núcleo multi-tenant" },
+    { "processId": "process-cp-5", "file": "clientes_que_pasa_despues_de_entregar.bpmn", "title": "CP-5 · Soporte, informe mensual y post mortem" },
+    { "processId": "process-ro-3", "file": "clientes_que_pasa_despues_de_que_firman.bpmn", "title": "RO-3 · Onboarding de tienda y publicación" }
+  ]
+}
