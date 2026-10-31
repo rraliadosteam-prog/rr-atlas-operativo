@@ -1,6 +1,11 @@
 import localOverrides from './local-overrides.mjs';
 
 const FALLBACK_STATUS = 'Por confirmar con Rosas';
+const DOCUMENTED_STATUS = 'Documentado · Manual de bots (24-oct)';
+
+// Fuentes del inventario de bots.
+const SOURCE_MANUAL_BOTS = 'Manual de los bots de RR (oct 2026), corte 2026-10-24';
+const SOURCE_ENCARGO_BOTS = 'Encargo ciclo2 (lista de bots de Rosas); sin ficha operativa en las fuentes revisadas';
 
 const stages = [
   ['captacion', 'Captación'],
@@ -88,21 +93,27 @@ const safeId = (value) => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '')
 
 // Se conservan los IDs de los dos bots que ya eran públicos. Los demás son
 // estables y no dependen de nombres de personas, clientes o proyectos reales.
+// Las relaciones de coordinación se cargan como metadatos (no como aristas):
+// una arista cruzada solo se dibuja con evidencia de proceso.
 const botDefinitions = [
-  { id: 'bot-captacion', title: 'Bot Captación' },
-  { id: 'bot-bot-ropa-saas', title: 'Bot Ropa SaaS' },
-  { id: 'bot-bot-resto-saas', title: 'Bot Resto SaaS' },
-  { id: 'bot-bot-buen-puente', title: 'Bot Buen Puente' },
-  { id: 'bot-bot-creadores', title: 'Bot Creadores' },
-  { id: 'bot-marca-rr', title: 'Bot Marca RR' },
-  { id: 'bot-media-manager', title: 'Bot Media Manager' },
-  { id: 'bot-fin', title: 'Bot Fin' },
-  { id: 'bot-gains', title: 'Bot Gains' },
-  { id: 'bot-becas-y-exposicion', title: 'Bot Becas y Exposicion' },
-  { id: 'bot-pingui', title: 'Bot Pingui' },
-  { id: 'bot-secre', title: 'Bot secre' },
-  { id: 'bot-botardo-bot-fin', title: 'Botardo' },
-  { id: 'bot-atlas', title: 'Bot Atlas' },
+  { id: 'bot-pingui', title: 'Bot Pingui', role: 'Secretaría de Dirección y orquestador: la puerta única de Rosas', reportsTo: 'Rosas', coordinates: 'Todos los bots (menos Atención familiar)', source: SOURCE_MANUAL_BOTS, confirmed: true },
+  { id: 'bot-secre', title: 'Bot secre', role: 'Secretaria rápida: fechas, tareas de DashWeb y bloc de notas', reportsTo: 'Rosas', coordinates: 'Deja notas para Pingui en 70_Secretaria', source: SOURCE_MANUAL_BOTS, confirmed: true },
+  { id: 'bot-fin', title: 'Bot Fin', role: 'CFO automático: caja, runway, cartera y alertas de plata', reportsTo: 'Rosas', coordinates: 'Pingui (solo cifras agregadas)', source: SOURCE_MANUAL_BOTS, confirmed: true },
+  { id: 'bot-atlas', title: 'Bot Atlas', role: 'Dueño del RR Atlas Operativo: procesos y diagramas BPMN 2.0', reportsTo: 'Rosas', coordinates: 'Pingui', source: SOURCE_MANUAL_BOTS, confirmed: true },
+  { id: 'bot-botardo-bot-fin', title: 'Botardo', role: 'Canales: puente con Hermes/WhatsApp y bot de Telegram', reportsTo: 'Rosas', coordinates: 'Pingui, Fin, Atlas, Atención familiar', source: SOURCE_MANUAL_BOTS, confirmed: true },
+  { id: 'bot-captacion', title: 'Bot Captación', role: 'Estrategia para conseguir clientes y reparto de leads', reportsTo: 'Rosas', coordinates: 'Ropa SaaS, Resto SaaS, Creadores, Marca RR, Pingui', source: SOURCE_MANUAL_BOTS, confirmed: true },
+  { id: 'bot-bot-ropa-saas', title: 'Bot Ropa SaaS', role: 'Tienda online por suscripción para tiendas de ropa', reportsTo: 'Rosas', coordinates: 'Captación, Marca RR, Pingui', source: SOURCE_MANUAL_BOTS, confirmed: true },
+  { id: 'bot-bot-resto-saas', title: 'Bot Resto SaaS', role: 'SaaS vertical para restaurantes', reportsTo: 'Rosas', coordinates: 'Captación, Marca RR, Pingui', source: SOURCE_MANUAL_BOTS, confirmed: true },
+  { id: 'bot-bot-creadores', title: 'Bot Creadores', role: 'Infoproductos para creadores de contenido (en construcción)', reportsTo: 'Rosas', coordinates: 'Captación, Marca RR, Pingui', source: SOURCE_MANUAL_BOTS, confirmed: true },
+  { id: 'bot-marca-rr', title: 'Bot Marca RR', role: 'Imagen de marca, comunicación y redes de RR', reportsTo: 'Rosas', coordinates: 'Captación, Ropa SaaS, Resto SaaS, Creadores, Pingui', source: SOURCE_MANUAL_BOTS, confirmed: true },
+  { id: 'bot-atencion-familiar', title: 'Bot Atención familiar', role: 'Asistente personal familiar, aislado de la operación de RR', reportsTo: 'Su usuaria', coordinates: 'Nadie: aislamiento total; no comparte datos con los bots de RR', source: SOURCE_MANUAL_BOTS, confirmed: true },
+  { id: 'bot-hermes-nexora', title: 'Hermes Agent (WhatsApp y NEXORA)', role: 'Canal de WhatsApp y NEXORA fuera del ecosistema principal; vive en el portátil Linux de Rosas', reportsTo: 'Rosas', coordinates: 'Se llega a él por Botardo; ningún bot tiene WhatsApp propio', source: SOURCE_MANUAL_BOTS, confirmed: true },
+  { id: 'bot-bot-buen-puente', title: 'Bot Buen Puente', role: 'Marketplace de fincas: fichas, preguntas y flujo documentado del producto', reportsTo: 'Rosas', coordinates: 'Sin coordinación documentada', source: 'atlas_mapa (bot Buen Puente, corte 29/10)', confirmed: true },
+  { id: 'bot-media-manager', title: 'Bot Media Manager', role: 'Función mencionada en la lista de bots; sin ficha en las fuentes revisadas', reportsTo: FALLBACK_STATUS, coordinates: 'Sin coordinación documentada', source: SOURCE_ENCARGO_BOTS, confirmed: false },
+  { id: 'bot-gains', title: 'Bot Gains', role: 'Función mencionada en la lista de bots; sin ficha en las fuentes revisadas', reportsTo: FALLBACK_STATUS, coordinates: 'Sin coordinación documentada', source: SOURCE_ENCARGO_BOTS, confirmed: false },
+  { id: 'bot-becas-y-exposicion', title: 'Bot Becas y Exposición', role: 'Función mencionada en la lista de bots; sin ficha en las fuentes revisadas', reportsTo: FALLBACK_STATUS, coordinates: 'Sin coordinación documentada', source: SOURCE_ENCARGO_BOTS, confirmed: false },
+  { id: 'bot-asesor', title: 'Bot Asesor', role: 'Función mencionada en la lista de bots; sin ficha en las fuentes revisadas', reportsTo: FALLBACK_STATUS, coordinates: 'Sin coordinación documentada', source: SOURCE_ENCARGO_BOTS, confirmed: false },
+  { id: 'bot-el-critico', title: 'Bot El Crítico', role: 'Función mencionada en la lista de bots; sin ficha en las fuentes revisadas', reportsTo: FALLBACK_STATUS, coordinates: 'Sin coordinación documentada', source: SOURCE_ENCARGO_BOTS, confirmed: false },
 ];
 
 const crossEvidence = [
@@ -129,6 +140,7 @@ const crossEvidence = [
   ['bot-fin', 'IN-2', 'atlas_mapa/insumos/bots_1210.md', 'Fin genera y audita las cuentas de cobro.'],
   ['bot-fin', 'IN-3', 'atlas_mapa/inventario_v0.md', 'IN-3 asigna la decisión de caja a Finanzas y Bot Fin.'],
   ['bot-fin', 'IN-15', 'atlas_mapa/inventario_v0.md', 'IN-15 asigna el cumplimiento a Fin y roles financieros.'],
+  ['bot-hermes-nexora', 'IN-9', 'atlas_mapa/insumos/bots_1209.md', 'La regla transversal indica que WhatsApp solo sale por Hermes vía Botardo.'],
 ];
 
 const LOCAL_NODE_FIELDS = [
@@ -187,6 +199,12 @@ export function applyLocalData(graph, data) {
   return { ...graph, nodes, edges };
 }
 
+const getLocalClients = (data) => {
+  const list = data?.v3?.clientes;
+  if (!Array.isArray(list)) return [];
+  return list.filter((client) => client && typeof client.id === 'string' && client.id.trim());
+};
+
 export function createRRGraph(localData = localOverrides) {
   const nodes = [];
   const edges = [];
@@ -235,10 +253,15 @@ export function createRRGraph(localData = localOverrides) {
       level: 4,
       x: 150 + index * 220,
       y: 2320,
-      color: 'orchid',
-      status: FALLBACK_STATUS,
-      desc: 'Bot interno representado por un rol genérico; solo se enlaza con evidencia de las fuentes.',
-      owner: 'Rol genérico',
+      color: bot.confirmed ? 'orchid' : 'mustard',
+      status: bot.confirmed ? DOCUMENTED_STATUS : FALLBACK_STATUS,
+      desc: `${bot.role}${bot.reportsTo ? ` Le reporta a ${bot.reportsTo}.` : ''}`,
+      owner: bot.confirmed ? bot.reportsTo : 'Rol genérico',
+      notes: `Coordinación documentada: ${bot.coordinates}. Fuente: ${bot.source}.`,
+      role: bot.role,
+      reportsTo: bot.reportsTo,
+      coordinates: bot.coordinates,
+      source: bot.source,
       lineId: 'transversal',
       stage: '',
     });
@@ -360,6 +383,47 @@ export function createRRGraph(localData = localOverrides) {
     if (linkedBots.has(node.id)) node.status = 'Responsable con fuente';
   });
 
+  const localClients = getLocalClients(localData);
+  if (localClients.length) {
+    const hubId = 'clients-rr';
+    addNode({
+      id: hubId,
+      title: 'Clientes RR',
+      type: 'client',
+      level: 4,
+      x: 150,
+      y: 2680,
+      color: 'mustard',
+      status: `${localClients.length} clientes`,
+      desc: 'Clientes cargados desde la fuente local no commiteada; el nombre solo existe en ese archivo.',
+      owner: 'Dirección',
+      source: 'src/data/atlas.local.json (no commiteado)',
+      lineId: 'transversal',
+      stage: '',
+    });
+    addEdge('rr-labs', hubId, 'client');
+    localClients.forEach((client, index) => {
+      const clientId = `local-client-${safeId(client.id)}`;
+      addNode({
+        id: clientId,
+        title: String(client.nombre ?? client.id),
+        type: 'client',
+        level: 5,
+        x: 150 + index * 200,
+        y: 2760,
+        color: 'mustard',
+        status: 'Cliente activo',
+        desc: 'Cliente registrado en la fuente local; su nombre no se publica.',
+        owner: FALLBACK_STATUS,
+        source: 'src/data/atlas.local.json (no commiteado)',
+        localOnly: true,
+        lineId: 'transversal',
+        stage: '',
+      });
+      addEdge(hubId, clientId, 'client');
+    });
+  }
+
   return applyLocalData({ nodes, edges, source: 'atlas_mapa/inventario_v0.md' }, localData);
 }
 
@@ -380,4 +444,4 @@ export function getInternalTreeCopy(text) {
     .replace(/alcance público/g, 'alcance interno');
 }
 
-export { FALLBACK_STATUS, botDefinitions, lineDefinitions, processRows, stages, statusLabels };
+export { DOCUMENTED_STATUS, FALLBACK_STATUS, botDefinitions, lineDefinitions, processRows, stages, statusLabels };
