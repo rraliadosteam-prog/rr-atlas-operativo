@@ -46,6 +46,197 @@ export function escapeXml(value) {
     .replace(/"/g, '&quot;');
 }
 
+const FLOW_NODE_TYPES = Object.freeze(new Set([
+  'startEvent',
+  'endEvent',
+  'task',
+  'exclusiveGateway',
+  'intermediateCatchEvent',
+  'intermediateThrowEvent',
+]));
+
+const V3_NODE_TYPES = Object.freeze({
+  evento_inicio: 'startEvent',
+  evento_fin: 'endEvent',
+  tarea: 'task',
+  compuerta: 'exclusiveGateway',
+  evento_intermedio: 'intermediateCatchEvent',
+  evento_intermedio_lanza: 'intermediateThrowEvent',
+  dato: 'dataObjectReference',
+});
+
+const xmlId = (value, fallback = 'item') => {
+  const normalized = String(value ?? fallback)
+    .normalize('NFD')
+    .replace(/[\\u0300-\\u036f]/g, '')
+    .replace(/[^A-Za-z0-9_.-]+/g, '_');
+  const clean = normalized.replace(/^[-.]+/, '') || fallback;
+  return /^[A-Za-z_]/.test(clean) ? clean : `id_${clean}`;
+};
+
+const finiteNumber = (value) => Number.isFinite(Number(value)) ? Number(value) : null;
+
+const nodeTypeFromV3 = (node) => V3_NODE_TYPES[node?.tipo] || 'task';
+
+const isFlowNode = (node) => FLOW_NODE_TYPES.has(node?.bpmnType);
+
+/**
+ * Convierte la estructura privada de flujos-v3 a un documento BPMN 2.0 que
+ * bpmn-js puede importar y volver a exportar. Las conexiones entre elementos
+ * de flujo son sequenceFlow; las conexiones de datos se conservan como
+ * association para no crear un sequenceFlow inválido desde un data object.
+ */
+export function flowToBpmnXml(flujo = {}) {
+  const source = flujo && typeof flujo === 'object' ? flujo : {};
+  const rawNodes = Array.isArray(source.nodos) ? source.nodos : [];
+  const rawConnections = Array.isArray(source.conexiones) ? source.conexiones : [];
+  const processId = `Process_${xmlId(source.id || source.titulo || 'flujo')}`;
+  const title = String(source.titulo || source.id || 'Nuevo flujo').trim() || 'Nuevo flujo';
+  const laneNames = [];
+  const addLaneName = (value) => {
+    const name = String(value ?? '').trim() || 'General';
+    if (!laneNames.includes(name)) laneNames.push(name);
+    return name;
+  };
+  (Array.isArray(source.lanes) ? source.lanes : []).forEach(addLaneName);
+  rawNodes.forEach((node) => addLaneName(node?.carril));
+  if (!laneNames.length) laneNames.push('General');
+
+  const usedIds = new Set();
+  const nodeRecords = rawNodes.map((node, index) => {
+    const base = `FlowNode_${xmlId(node?.id || `nodo_${index + 1}`)}`;
+    let id = base;
+    let suffix = 2;
+    while (usedIds.has(id)) id = `${base}_${suffix++}`;
+    usedIds.add(id);
+    const bpmnType = nodeTypeFromV3(node);
+    const lane = addLaneName(node?.carril);
+    return {
+      raw: node,
+      rawId: String(node?.id ?? `nodo_${index + 1}`),
+      id,
+      bpmnType,
+      name: String(node?.nombre ?? node?.id ?? `Nodo ${index + 1}`),
+      lane,
+      x: finiteNumber(node?.x),
+      y: finiteNumber(node?.y),
+    };
+  });
+  const nodesByRawId = new Map(nodeRecords.map((record) => [record.rawId, record]));
+  const laneIndex = new Map(laneNames.map((name, index) => [name, index]));
+  const nodePositions = new Map();
+  const laneRecords = laneNames.map((name, index) => ({
+    name,
+    id: `Lane_${xmlId(name)}_${index + 1}`,
+    y: 80 + index * 180,
+  }));
+  for (const lane of laneRecords) {
+    const inLane = nodeRecords.filter((record) => record.lane === lane.name);
+    inLane.forEach((record, index) => {
+      const width = record.bpmnType === 'task' ? 120 : record.bpmnType === 'exclusiveGateway' ? 50 : 36;
+      const height = record.bpmnType === 'task' ? 80 : record.bpmnType === 'dataObjectReference' ? 50 : 36;
+      const x = record.x ?? 180 + index * 190;
+      const y = record.y ?? lane.y + Math.max(20, (180 - height) / 2);
+      nodePositions.set(record.id, { x, y, width, height });
+    });
+  }
+
+  const flowConnections = [];
+  const incoming = new Map(nodeRecords.map((record) => [record.id, []]));
+  const outgoing = new Map(nodeRecords.map((record) => [record.id, []]));
+  rawConnections.forEach((connection, index) => {
+    const sourceNode = nodesByRawId.get(String(connection?.a ?? ''));
+    const targetNode = nodesByRawId.get(String(connection?.b ?? ''));
+    if (!sourceNode || !targetNode || sourceNode.id === targetNode.id) return;
+    const sourceIsFlowNode = isFlowNode(sourceNode);
+    const targetIsFlowNode = isFlowNode(targetNode);
+    const kind = connection?.tipo === 'mensaje' || !sourceIsFlowNode || !targetIsFlowNode ? 'association' : 'sequenceFlow';
+    const id = `${kind === 'sequenceFlow' ? 'Flow' : 'Association'}_${xmlId(sourceNode.rawId)}_${xmlId(targetNode.rawId)}_${index + 1}`;
+    const record = {
+      id,
+      kind,
+      source: sourceNode,
+      target: targetNode,
+      name: String(connection?.etiqueta ?? ''),
+    };
+    flowConnections.push(record);
+    if (kind === 'sequenceFlow') {
+      outgoing.get(sourceNode.id).push(record.id);
+      incoming.get(targetNode.id).push(record.id);
+    }
+  });
+
+  const bounds = new Map([...nodePositions].map(([id, position]) => [id, position]));
+  const maxRight = Math.max(1200, ...[...bounds.values()].map((position) => position.x + position.width + 180));
+  const processHeight = 80 + laneRecords.length * 180;
+  const laneXml = laneRecords.map((lane) => {
+    const refs = nodeRecords.filter((record) => record.lane === lane.name && isFlowNode(record)).map((record) => `        <bpmn:flowNodeRef>${record.id}</bpmn:flowNodeRef>`).join('\n');
+    return `      <bpmn:lane id="${lane.id}" name="${escapeXml(lane.name)}">${refs ? `\n${refs}\n` : ''}      </bpmn:lane>`;
+  }).join('\n');
+
+  const nodeXml = nodeRecords.map((record) => {
+    const attrs = `id="${record.id}" name="${escapeXml(record.name)}"`;
+    const refs = isFlowNode(record)
+      ? [
+          ...incoming.get(record.id).map((id) => `      <bpmn:incoming>${id}</bpmn:incoming>`),
+          ...outgoing.get(record.id).map((id) => `      <bpmn:outgoing>${id}</bpmn:outgoing>`),
+        ].join('\n')
+      : '';
+    if (record.bpmnType === 'dataObjectReference') {
+      const dataId = `${record.id}_data`;
+      return `    <bpmn:dataObject id="${dataId}" name="${escapeXml(record.name)}"/>\n    <bpmn:dataObjectReference ${attrs} dataObjectRef="${dataId}"/>`;
+    }
+    return refs ? `    <bpmn:${record.bpmnType} ${attrs}>\n${refs}\n    </bpmn:${record.bpmnType}>` : `    <bpmn:${record.bpmnType} ${attrs}/>`;
+  }).join('\n');
+
+  const connectionXml = flowConnections.map((connection) => {
+    const attrs = `id="${connection.id}" sourceRef="${connection.source.id}" targetRef="${connection.target.id}"${connection.name ? ` name="${escapeXml(connection.name)}"` : ''}`;
+    return `    <bpmn:${connection.kind} ${attrs}/>`;
+  }).join('\n');
+
+  const diLaneXml = laneRecords.map((lane) => `      <bpmndi:BPMNShape id="${lane.id}_di" bpmnElement="${lane.id}" isHorizontal="true">\n        <dc:Bounds x="40" y="${lane.y}" width="${maxRight}" height="180"/>\n      </bpmndi:BPMNShape>`).join('\n');
+  const diNodeXml = nodeRecords.map((record) => {
+    const position = bounds.get(record.id);
+    const label = record.name ? `\n        <bpmndi:BPMNLabel><dc:Bounds x="${position.x}" y="${position.y + position.height + 4}" width="${Math.max(60, position.width)}" height="28"/></bpmndi:BPMNLabel>` : '';
+    return `      <bpmndi:BPMNShape id="${record.id}_di" bpmnElement="${record.id}">\n        <dc:Bounds x="${position.x}" y="${position.y}" width="${position.width}" height="${position.height}"/>${label}\n      </bpmndi:BPMNShape>`;
+  }).join('\n');
+  const diConnectionXml = flowConnections.map((connection) => {
+    const source = bounds.get(connection.source.id);
+    const target = bounds.get(connection.target.id);
+    const sourceX = target.x >= source.x ? source.x + source.width : source.x;
+    const targetX = target.x >= source.x ? target.x : target.x + target.width;
+    const sourceY = source.y + source.height / 2;
+    const targetY = target.y + target.height / 2;
+    const middleX = Math.round((sourceX + targetX) / 2);
+    const points = Math.abs(sourceY - targetY) < 2
+      ? [[sourceX, sourceY], [targetX, targetY]]
+      : [[sourceX, sourceY], [middleX, sourceY], [middleX, targetY], [targetX, targetY]];
+    return `      <bpmndi:BPMNEdge id="${connection.id}_di" bpmnElement="${connection.id}">\n${points.map(([x, y]) => `        <di:waypoint x="${x}" y="${y}"/>`).join('\n')}\n      </bpmndi:BPMNEdge>`;
+  }).join('\n');
+
+  const documentation = `${title}\nÁrea: ${String(source.area_nombre || source.area || 'DESCONOCIDO')}\nResultado: ${String(source.produce || 'DESCONOCIDO')}\nFuente: flujos-v3.local.json`;
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:rr="http://rraliados.com/schema/bpmn/rr" id="Definitions_${xmlId(source.id || 'flujo')}" targetNamespace="https://rraliados.co/bpmn" exporter="RR Aliados · Atlas operativo" exporterVersion="4.2">
+  <bpmn:process id="${processId}" name="${escapeXml(title)}" isExecutable="false">
+    <bpmn:extensionElements><rr:meta area="${escapeXml(source.area_nombre || source.area || 'DESCONOCIDO')}"/></bpmn:extensionElements>
+    <bpmn:documentation>${escapeXml(documentation)}</bpmn:documentation>
+    <bpmn:laneSet id="LaneSet_${processId}">
+${laneXml}
+    </bpmn:laneSet>
+${nodeXml}
+${connectionXml}
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="BPMNDiagram_${processId}">
+    <bpmndi:BPMNPlane id="BPMNPlane_${processId}" bpmnElement="${processId}">
+${diLaneXml}
+${diNodeXml}
+${diConnectionXml}
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>
+`;
+}
+
 export function presentSource(value) {
   const clean = presentValue(value);
   if (clean === UNKNOWN || /[\\/]|\.(json|bpmn|md)\b/i.test(clean)) return 'Ejemplo anonimizado';

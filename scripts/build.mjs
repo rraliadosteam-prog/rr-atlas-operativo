@@ -85,6 +85,32 @@ async function copyLocalFlujos(root, dist, local) {
   await cp(source, resolve(dist, ...LOCAL_FLUJOS_PATH));
 }
 
+async function copyBpmnAssets(root, dist) {
+  const sources = {
+    modeler: resolve(root, 'node_modules', 'bpmn-js', 'dist', 'bpmn-modeler.production.min.js'),
+    viewer: resolve(root, 'node_modules', 'bpmn-js', 'dist', 'bpmn-navigated-viewer.production.min.js'),
+    bpmnCss: resolve(root, 'node_modules', 'bpmn-js', 'dist', 'assets', 'bpmn-js.css'),
+    diagramCss: resolve(root, 'node_modules', 'diagram-js', 'assets', 'diagram-js.css'),
+  };
+  try {
+    await Promise.all(Object.values(sources).map((source) => stat(source)));
+  } catch (error) {
+    if (error?.code === 'ENOENT') return false;
+    throw error;
+  }
+
+  const vendor = resolve(dist, 'vendor');
+  await mkdir(vendor, { recursive: true });
+  await cp(sources.modeler, resolve(vendor, 'bpmn-js-modeler.js'));
+  const viewer = await readFile(sources.viewer, 'utf8');
+  const renamedViewer = viewer.replace(/\.BpmnJS=t\(\)/, '.BpmnNavigatedViewer=t()');
+  if (renamedViewer === viewer) throw new Error('No se pudo aislar el global de bpmn-js NavigatedViewer');
+  await writeFile(resolve(vendor, 'bpmn-js-navigated-viewer.js'), renamedViewer, 'utf8');
+  await cp(sources.bpmnCss, resolve(vendor, 'bpmn-js.css'));
+  await cp(sources.diagramCss, resolve(vendor, 'diagram-js.css'));
+  return true;
+}
+
 async function copyPublicSource(root, dist) {
   const source = resolve(root, 'src');
   const destination = resolve(dist, 'src');
@@ -108,6 +134,7 @@ export async function build(rootOrOptions = DEFAULT_ROOT, maybeOptions = {}) {
   await mkdir(dist, { recursive: true });
   await writeFile(resolve(dist, 'index.html'), output, 'utf8');
   await copyPublicSource(root, dist);
+  await copyBpmnAssets(root, dist);
   await copyGrafoViewer(root, dist);
   await copyLocalFlujos(root, dist, local);
   await mkdir(resolve(dist, ...LOCAL_OVERRIDE_PATH.slice(0, -1)), { recursive: true });

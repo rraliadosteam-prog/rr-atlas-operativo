@@ -601,8 +601,8 @@ function renderInspector() {
     const pending = document.createElement('p');
     pending.className = 'pending-note';
     pending.textContent = node.bpmnPath
-      ? `Visor bpmn-js pendiente: el archivo ${node.bpmnPath} está documentado, pero todavía no se abre desde el editor.`
-      : 'Visor bpmn-js pendiente: no hay archivo .bpmn asociado.';
+      ? `BPMN editable con bpmn-js: ${node.bpmnPath}. Usa ⇢ para abrirlo en Vista o Edición.`
+      : 'BPMN editable con bpmn-js: usa ⇢ para abrir el flujo asociado.';
     inspectorBody.appendChild(pending);
   }
 
