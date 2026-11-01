@@ -10,6 +10,7 @@
   <link rel="stylesheet" href="/src/rr-estilo/tokens.css">
   <link rel="stylesheet" href="/src/rr-estilo/componentes.css">
   <link rel="stylesheet" href="/src/styles/rr-tree.css">
+  <link rel="stylesheet" href="/src/styles/atlas-catalog.css">
 </head>
 <body>
   <div class="app" id="rr-app">
@@ -25,6 +26,11 @@
         <input id="node-search" data-search-input type="search" placeholder="Buscar procesos, bots o proyectos" autocomplete="off">
         <button class="icon-button" data-action="search" type="button" aria-label="Buscar">⌕</button>
       </div>
+      <nav class="atlas-views" data-atlas-views aria-label="Vistas del Atlas">
+        <button type="button" data-view-target="arbol" aria-pressed="true" class="is-active">Árbol</button>
+        <button type="button" data-view-target="explorar" aria-pressed="false">Explorar</button>
+        <button type="button" data-view-target="mega" aria-pressed="false">Mega</button>
+      </nav>
       <div class="top-actions">
         <a class="button button-hub" data-hub-link href="http://localhost:8081/" rel="noopener" aria-label="Volver al hub RR"><span aria-hidden="true">←</span><span class="hub-label hub-label--full" aria-hidden="true">Volver al hub RR</span><span class="hub-label hub-label--short" aria-hidden="true">Hub</span></a>
         <button class="button button-ghost" data-action="help" type="button">Guía</button>
@@ -102,6 +108,47 @@
       </aside>
     </main>
 
+    <section class="atlas-surface" data-atlas-surface="explorar" hidden aria-label="Explorar el catálogo con fotos">
+      <header class="atlas-surface__head">
+        <div>
+          <span class="eyebrow">Explorar</span>
+          <h2>Tarjetas con foto</h2>
+          <p>Áreas, clientes, desarrollos, procesos y esquemas del catálogo real, con portada y detalle. Cada tarjeta abre su ficha.</p>
+        </div>
+      </header>
+      <div class="catalog-toolbar">
+        <div class="catalog-chips" data-catalog-sections role="group" aria-label="Secciones del catálogo"></div>
+        <label class="sr-only" for="catalog-search">Buscar en el catálogo</label>
+        <input class="catalog-search" id="catalog-search" data-catalog-search type="search" placeholder="Buscar área, cliente, desarrollo o proceso" autocomplete="off">
+        <span class="catalog-count" data-catalog-count></span>
+      </div>
+      <div class="catalog-grid" data-catalog-grid></div>
+    </section>
+
+    <section class="atlas-surface" data-atlas-surface="mega" hidden aria-label="Mega: operación y ecosistema">
+      <header class="atlas-surface__head">
+        <div>
+          <span class="eyebrow">MegaDashboard</span>
+          <h2>La operación completa</h2>
+          <p>Lo que hay en Drive y cada producto vivo de RR Aliados, en un solo tablero.</p>
+        </div>
+      </header>
+      <div class="mega-kpis" data-mega-kpis></div>
+      <div class="mega-ops" data-mega-ops></div>
+    </section>
+
+    <div class="catalog-detail" data-catalog-detail aria-hidden="true" aria-label="Detalle de la tarjeta">
+      <div class="catalog-detail__head"><span class="eyebrow">Ficha</span><button class="icon-button" data-action="close-catalog-detail" type="button" aria-label="Cerrar ficha">×</button></div>
+      <div class="catalog-detail__body" data-catalog-detail-body></div>
+    </div>
+    <div data-catalog-backdrop></div>
+
+    <nav class="atlas-tabbar-views" data-atlas-views aria-label="Vistas del Atlas en móvil">
+      <button type="button" data-view-target="arbol" aria-pressed="true" class="is-active">Árbol</button>
+      <button type="button" data-view-target="explorar" aria-pressed="false">Explorar</button>
+      <button type="button" data-view-target="mega" aria-pressed="false">Mega</button>
+    </nav>
+
     <footer class="footer"><span>RR ALIADOS · Atlas operativo</span><span>Edición local · se guarda en este navegador</span></footer>
     <div class="toast" data-toast role="status" aria-live="polite" hidden></div>
     <dialog class="help-dialog" data-help-dialog>
@@ -109,5 +156,6 @@
     </dialog>
   </div>
   <script type="module" src="/src/app/rr-tree.mjs"></script>
+  <script type="module" src="/src/app/atlas-catalog.mjs"></script>
 </body>
 </html>

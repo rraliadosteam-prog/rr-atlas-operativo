@@ -587,6 +587,17 @@ function renderInspector() {
   });
   inspectorBody.appendChild(saveButton);
 
+  // Puente al catálogo: desde cualquier nodo se llega a sus tarjetas con foto.
+  const catalogButton = document.createElement('button');
+  catalogButton.type = 'button';
+  catalogButton.className = 'button button-outline inspector-catalog';
+  catalogButton.textContent = '▦ Ver tarjetas con foto';
+  catalogButton.addEventListener('click', () => {
+    const section = window.__atlasCatalogSectionFor?.(node.type) ?? 'areas';
+    window.__atlasOpenCatalog?.({ section, query: node.title });
+  });
+  inspectorBody.appendChild(catalogButton);
+
   if (node.type === 'process') {
     const processMeta = document.createElement('dl');
     processMeta.className = 'process-meta';

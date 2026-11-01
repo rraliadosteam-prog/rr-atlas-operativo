@@ -85,6 +85,21 @@ async function copyLocalFlujos(root, dist, local) {
   await cp(source, resolve(dist, ...LOCAL_FLUJOS_PATH));
 }
 
+async function copyCatalogData(root, dist, local) {
+  // El catálogo con nombres y fotos reales sólo viaja al dist con --local.
+  if (!local) return;
+  const source = resolve(root, 'legacy-atlas', 'datos.json');
+  const destination = resolve(dist, 'legacy-atlas');
+  try {
+    await stat(source);
+  } catch (error) {
+    if (error?.code === 'ENOENT') return;
+    throw error;
+  }
+  await mkdir(destination, { recursive: true });
+  await cp(source, resolve(destination, 'datos.json'));
+}
+
 async function copyPublicSource(root, dist) {
   const source = resolve(root, 'src');
   const destination = resolve(dist, 'src');
@@ -129,6 +144,7 @@ export async function build(rootOrOptions = DEFAULT_ROOT, maybeOptions = {}) {
   await copyPublicSource(root, dist);
   await copyGrafoViewer(root, dist);
   await copyLocalFlujos(root, dist, local);
+  await copyCatalogData(root, dist, local);
   await mkdir(resolve(dist, ...LOCAL_OVERRIDE_PATH.slice(0, -1)), { recursive: true });
   const serialized = local ? JSON.stringify(localData, null, 2) : '{}';
   await writeFile(resolve(dist, ...LOCAL_OVERRIDE_PATH), `export default ${serialized};\n`, 'utf8');
