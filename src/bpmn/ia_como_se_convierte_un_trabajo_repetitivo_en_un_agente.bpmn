@@ -8,7 +8,8 @@
 Ocho pasos. El orden importa: se automatiza al final, no al principio. · corte 2026-09-26
 Dueno del proceso: DESCONOCIDO (el spec no lo declara)
 KPI: DESCONOCIDO (el spec no lo declara)
-Fuente: _herramientas/esquemas_bpmn/ia_como_se_convierte_un_trabajo_repetitivo_en_un_agente.json</bpmn:documentation>
+Fuente: _herramientas/esquemas_bpmn/ia_como_se_convierte_un_trabajo_repetitivo_en_un_agente.json
+owner: DESCONOCIDO</bpmn:documentation>
     <bpmn:laneSet id="laneset_1">
       <bpmn:lane id="lane_1" name="1 · Antes de automatizar">
         <bpmn:flowNodeRef>e_ini</bpmn:flowNodeRef>

@@ -8,7 +8,8 @@
 De la firma del contrato a la plata en el banco. · corte 2026-09-26
 Dueno del proceso: DESCONOCIDO (el spec no lo declara)
 KPI: DESCONOCIDO (el spec no lo declara)
-Fuente: _herramientas/esquemas_bpmn/finanzas_como_entra_un_peso_a_la_cuenta.json</bpmn:documentation>
+Fuente: _herramientas/esquemas_bpmn/finanzas_como_entra_un_peso_a_la_cuenta.json
+owner: DESCONOCIDO</bpmn:documentation>
     <bpmn:laneSet id="laneset_1">
       <bpmn:lane id="lane_1" name="1 · Lo que se emite">
         <bpmn:flowNodeRef>e_ini</bpmn:flowNodeRef>

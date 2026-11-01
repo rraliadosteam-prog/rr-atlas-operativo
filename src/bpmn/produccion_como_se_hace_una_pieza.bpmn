@@ -8,7 +8,8 @@
 Del encargo del cliente hasta la entrega. Lo que hay hoy, sin adornos. · corte 2026-09-26
 Dueno del proceso: DESCONOCIDO (el spec no lo declara)
 KPI: DESCONOCIDO (el spec no lo declara)
-Fuente: _herramientas/esquemas_bpmn/produccion_como_se_hace_una_pieza.json</bpmn:documentation>
+Fuente: _herramientas/esquemas_bpmn/produccion_como_se_hace_una_pieza.json
+owner: DESCONOCIDO</bpmn:documentation>
     <bpmn:laneSet id="laneset_1">
       <bpmn:lane id="lane_1" name="1 · Lo que hace EQUIPO_2">
         <bpmn:flowNodeRef>e_ini</bpmn:flowNodeRef>

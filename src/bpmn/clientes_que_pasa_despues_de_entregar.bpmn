@@ -8,7 +8,8 @@
 Etapas 09, 10 y 12 del embudo. La parte que casi nadie escribe. · corte 2026-09-26
 Dueno del proceso: DESCONOCIDO (el spec no lo declara)
 KPI: DESCONOCIDO (el spec no lo declara)
-Fuente: _herramientas/esquemas_bpmn/clientes_que_pasa_despues_de_entregar.json</bpmn:documentation>
+Fuente: _herramientas/esquemas_bpmn/clientes_que_pasa_despues_de_entregar.json
+owner: DESCONOCIDO</bpmn:documentation>
     <bpmn:laneSet id="laneset_1">
       <bpmn:lane id="lane_1" name="1 · Con el cliente vivo">
         <bpmn:flowNodeRef>e_ini</bpmn:flowNodeRef>

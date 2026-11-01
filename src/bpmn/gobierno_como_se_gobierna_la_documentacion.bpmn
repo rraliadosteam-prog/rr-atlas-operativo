@@ -8,7 +8,8 @@
 Que cualquier persona encuentre la versión correcta, y sepa cuándo es vieja. · corte 2026-09-26
 Dueno del proceso: DESCONOCIDO (el spec no lo declara)
 KPI: DESCONOCIDO (el spec no lo declara)
-Fuente: _herramientas/esquemas_bpmn/gobierno_como_se_gobierna_la_documentacion.json</bpmn:documentation>
+Fuente: _herramientas/esquemas_bpmn/gobierno_como_se_gobierna_la_documentacion.json
+owner: DESCONOCIDO</bpmn:documentation>
     <bpmn:laneSet id="laneset_1">
       <bpmn:lane id="lane_1" name="1 · El documento entra">
         <bpmn:flowNodeRef>e_ini</bpmn:flowNodeRef>

@@ -8,7 +8,8 @@
 Diez pasos, del brief al mantenimiento. El que más se salta es el 6: la revisión del cliente, que vuelve atrás todo el trabajo. · corte 2026-09-26
 Dueno del proceso: DESCONOCIDO (el spec no lo declara)
 KPI: DESCONOCIDO (el spec no lo declara)
-Fuente: _herramientas/esquemas_bpmn/desarrollo_como_llega_un_producto_de_software_a_produccion.json</bpmn:documentation>
+Fuente: _herramientas/esquemas_bpmn/desarrollo_como_llega_un_producto_de_software_a_produccion.json
+owner: DESCONOCIDO</bpmn:documentation>
     <bpmn:laneSet id="laneset_1">
       <bpmn:lane id="lane_1" name="1 · Desarrollo">
         <bpmn:flowNodeRef>e_ini</bpmn:flowNodeRef>

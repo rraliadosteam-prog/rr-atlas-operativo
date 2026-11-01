@@ -1,6 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
+import { readdir, readFile } from 'node:fs/promises';
+import { resolve, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { BpmnModdle } from 'bpmn-moddle';
 import {
   PROCESS_STORAGE_KEY,
   UNKNOWN,
@@ -133,4 +136,31 @@ test('los colores de nodo quedan dentro de la paleta oficial', () => {
   const official = new Set(['#be076d', '#ded116', '#973d8f', '#070001', '#fffff3']);
   for (const hex of Object.values(NODE_COLORS)) assert.ok(official.has(hex), hex);
   assert.deepEqual(PALETTE_COLORS, ['fuchsia', 'mustard', 'orchid', 'ink', 'paper']);
+});
+
+const FLOW_NODE_TYPES = new Set([
+  'bpmn:StartEvent', 'bpmn:EndEvent', 'bpmn:Task', 'bpmn:UserTask', 'bpmn:ServiceTask',
+  'bpmn:ManualTask', 'bpmn:ScriptTask', 'bpmn:BusinessRuleTask', 'bpmn:SendTask',
+  'bpmn:ReceiveTask', 'bpmn:ExclusiveGateway', 'bpmn:ParallelGateway', 'bpmn:InclusiveGateway',
+  'bpmn:IntermediateCatchEvent', 'bpmn:IntermediateThrowEvent',
+]);
+
+test('ningún BPMN importado tiene carriles pero 0 nodos de flujo', async () => {
+  const root = resolve(dirname(fileURLToPath(import.meta.url)), '../bpmn');
+  const files = (await readdir(root)).filter((name) => name.endsWith('.bpmn')).sort();
+  assert.ok(files.length >= 16, `Se esperaban al menos 16 BPMN, hay ${files.length}`);
+  const moddle = new BpmnModdle();
+  for (const file of files) {
+    const xml = await readFile(resolve(root, file), 'utf8');
+    const { rootElement: defs } = await moddle.fromXML(xml);
+    const processes = (defs.rootElements || []).filter((el) => el.$type === 'bpmn:Process');
+    for (const process of processes) {
+      const laneSets = process.laneSets || [];
+      const lanes = laneSets.flatMap((ls) => ls.lanes || []);
+      const flowNodes = (process.flowElements || []).filter((el) => FLOW_NODE_TYPES.has(el.$type));
+      if (lanes.length > 0) {
+        assert.ok(flowNodes.length > 0, `${file}: tiene ${lanes.length} carriles pero ${flowNodes.length} nodos de flujo`);
+      }
+    }
+  }
 });

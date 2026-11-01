@@ -27,6 +27,17 @@ export function clearFlujoCache() {
   cache = null;
 }
 
+async function fetchBpmnReal(id) {
+  try {
+    const res = await fetch(`/src/bpmn/${encodeURIComponent(id)}.bpmn`, { cache: 'no-cache' });
+    if (!res.ok) return null;
+    const xml = await res.text();
+    return xml.includes('<bpmn:definitions') ? xml : null;
+  } catch {
+    return null;
+  }
+}
+
 function esc(text) {
   return String(text ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
@@ -334,7 +345,17 @@ function addTask(editor, name = 'Nueva tarea') {
   const modeling = editor.modeler.get('modeling');
   const elementRegistry = editor.modeler.get('elementRegistry');
   const canvas = editor.modeler.get('canvas');
-  const root = canvas.getRootElement();
+  const currentRoot = canvas.getRootElement();
+  // Si el BPMN trae collaboration/pool, el root activo puede ser el collaboration o un participant;
+  // necesitamos el participant shape y su proceso para que bpmn-js pueda crear la forma.
+  let root = currentRoot;
+  const rootType = currentRoot.businessObject?.$type;
+  if (rootType === 'bpmn:Participant') {
+    // root ya es participant, se usa directamente
+  } else if (rootType === 'bpmn:Collaboration') {
+    const participantShape = elementRegistry.find((element) => element.type === 'bpmn:Participant');
+    if (participantShape) root = participantShape;
+  }
   const taskShapes = elementRegistry.filter((element) => element.type === 'bpmn:Task');
   const x = Math.max(300, ...taskShapes.map((element) => element.x + element.width + 80));
   const y = 220 + (taskShapes.length % 3) * 100;
@@ -397,6 +418,35 @@ function bindEditorActions(editor) {
   $('[data-flujo-action="close"]', editor.page)?.addEventListener('click', closeFlujo);
 }
 
+function enablePinchZoom(editor) {
+  const wrap = $('[data-flujo-diagram-wrap]', editor.page);
+  if (!wrap) return;
+  let pinch = null;
+  wrap.addEventListener('touchstart', (event) => {
+    if (event.touches.length !== 2) { pinch = null; return; }
+    event.preventDefault();
+    const [a, b] = event.touches;
+    pinch = {
+      startDist: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY),
+      startZoom: Number(activeCanvas(editor)?.zoom() || 1),
+      center: { x: (a.clientX + b.clientX) / 2, y: (a.clientY + b.clientY) / 2 },
+    };
+  }, { passive: false });
+  wrap.addEventListener('touchmove', (event) => {
+    if (!pinch || event.touches.length !== 2) return;
+    event.preventDefault();
+    const [a, b] = event.touches;
+    const dist = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+    const ratio = dist / Math.max(1, pinch.startDist);
+    const canvas = activeCanvas(editor);
+    if (!canvas) return;
+    const nextZoom = Math.max(0.2, Math.min(4, pinch.startZoom * ratio));
+    canvas.zoom(nextZoom, pinch.center);
+  }, { passive: false });
+  wrap.addEventListener('touchend', () => { pinch = null; });
+  wrap.addEventListener('touchcancel', () => { pinch = null; });
+}
+
 async function disposeEditor(editor) {
   if (!editor) return;
   await destroyDiagram(editor);
@@ -409,7 +459,8 @@ export async function mountFlujo(id, container) {
   const flujo = cache.find((item) => item.id === id) || emptyFlow(id);
   const storage = storageFor(storageKey(id));
   const storedXml = storage.getItem(storageKey(id));
-  const xml = storedXml || (cache.some((item) => item.id === id) ? flowToBpmnXml(flujo) : emptyXml(flujo.titulo));
+  const realXml = !storedXml ? await fetchBpmnReal(id) : null;
+  const xml = storedXml || realXml || (cache.some((item) => item.id === id) ? flowToBpmnXml(flujo) : emptyXml(flujo.titulo));
   const page = document.createElement('div');
   page.innerHTML = renderFlujoPage(flujo, { stored: Boolean(storedXml) });
   container.replaceChildren(...page.childNodes);
@@ -435,6 +486,7 @@ export async function mountFlujo(id, container) {
   exposeEditor(editor);
   try {
     await createDiagram(editor, 'view', xml);
+    enablePinchZoom(editor);
     editor.ready = true;
     fitDiagram(editor);
     updateModeButtons(editor);

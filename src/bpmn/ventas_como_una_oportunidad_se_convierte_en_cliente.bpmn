@@ -8,7 +8,8 @@
 Nueve pasos, del primer contacto hasta que el trabajo arranca. El paso 7 es el que más cuesta: la firma. · corte 2026-09-26
 Dueno del proceso: DESCONOCIDO (el spec no lo declara)
 KPI: DESCONOCIDO (el spec no lo declara)
-Fuente: _herramientas/esquemas_bpmn/ventas_como_una_oportunidad_se_convierte_en_cliente.json</bpmn:documentation>
+Fuente: _herramientas/esquemas_bpmn/ventas_como_una_oportunidad_se_convierte_en_cliente.json
+owner: DESCONOCIDO</bpmn:documentation>
     <bpmn:laneSet id="laneset_1">
       <bpmn:lane id="lane_1" name="1 · Comercial (lleva)">
         <bpmn:flowNodeRef>e_ini</bpmn:flowNodeRef>

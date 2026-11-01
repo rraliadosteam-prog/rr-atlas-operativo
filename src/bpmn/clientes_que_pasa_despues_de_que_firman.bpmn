@@ -8,7 +8,8 @@
 Etapa 07 del embudo. Del contrato firmado al primer entregable. · corte 2026-09-26
 Dueno del proceso: DESCONOCIDO (el spec no lo declara)
 KPI: DESCONOCIDO (el spec no lo declara)
-Fuente: _herramientas/esquemas_bpmn/clientes_que_pasa_despues_de_que_firman.json</bpmn:documentation>
+Fuente: _herramientas/esquemas_bpmn/clientes_que_pasa_despues_de_que_firman.json
+owner: DESCONOCIDO</bpmn:documentation>
     <bpmn:laneSet id="laneset_1">
       <bpmn:lane id="lane_1" name="1 · Antes de empezar">
         <bpmn:flowNodeRef>e_ini</bpmn:flowNodeRef>

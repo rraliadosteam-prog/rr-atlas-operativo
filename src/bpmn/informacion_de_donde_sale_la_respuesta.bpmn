@@ -8,7 +8,8 @@
 El camino que recorre una pregunta desde que se hace hasta que tiene una respuesta con fuente. · corte 2026-09-26
 Dueno del proceso: DESCONOCIDO (el spec no lo declara)
 KPI: DESCONOCIDO (el spec no lo declara)
-Fuente: _herramientas/esquemas_bpmn/informacion_de_donde_sale_la_respuesta.json</bpmn:documentation>
+Fuente: _herramientas/esquemas_bpmn/informacion_de_donde_sale_la_respuesta.json
+owner: DESCONOCIDO</bpmn:documentation>
     <bpmn:laneSet id="laneset_1">
       <bpmn:lane id="lane_1" name="1 · La pregunta">
         <bpmn:flowNodeRef>e_ini</bpmn:flowNodeRef>

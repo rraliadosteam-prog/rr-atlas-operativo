@@ -917,6 +917,33 @@ canvasWrap.addEventListener('pointerup', () => { state.panning = null; });
 canvasWrap.addEventListener('pointercancel', () => { state.panning = null; });
 canvasWrap.addEventListener('wheel', (event) => { event.preventDefault(); mutateZoom(event.deltaY > 0 ? -0.04 : 0.04); }, { passive: false });
 
+let treePinch = null;
+canvasWrap.addEventListener('touchstart', (event) => {
+  if (event.touches.length !== 2) { treePinch = null; return; }
+  event.preventDefault();
+  const [a, b] = event.touches;
+  treePinch = {
+    startDist: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY),
+    startZoom: state.zoom,
+    center: { x: (a.clientX + b.clientX) / 2, y: (a.clientY + b.clientY) / 2 },
+  };
+}, { passive: false });
+canvasWrap.addEventListener('touchmove', (event) => {
+  if (!treePinch || event.touches.length !== 2) return;
+  event.preventDefault();
+  const [a, b] = event.touches;
+  const dist = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+  const ratio = dist / Math.max(1, treePinch.startDist);
+  const previous = state.zoom;
+  state.zoom = clamp(Number((treePinch.startZoom * ratio).toFixed(2)), 0.01, 1.25);
+  const { width, height } = viewportSize();
+  state.panX = width / 2 - (width / 2 - state.panX) * state.zoom / previous;
+  state.panY = height / 2 - (height / 2 - state.panY) * state.zoom / previous;
+  setTransform();
+}, { passive: false });
+canvasWrap.addEventListener('touchend', () => { treePinch = null; });
+canvasWrap.addEventListener('touchcancel', () => { treePinch = null; });
+
 store.subscribe((snapshot) => {
   state.graph = snapshot.graph;
   if (state.selectedId && !nodeById(state.selectedId)) {
