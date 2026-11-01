@@ -8,3 +8,5 @@ supabase/.temp/
 .vercel
 .env*
 src/data/*.local.*
+legacy-atlas/datos.js
+legacy-atlas/datos.json

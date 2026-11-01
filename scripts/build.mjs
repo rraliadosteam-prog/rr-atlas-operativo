@@ -97,7 +97,18 @@ async function copyCatalogData(root, dist, local) {
     throw error;
   }
   await mkdir(destination, { recursive: true });
-  await cp(source, resolve(destination, 'datos.json'));
+  const target = resolve(destination, 'datos.json');
+  await cp(source, target);
+  // Personas, servicios y los 58 desarrollos viven en el .local del Atlas; sin
+  // esto viajarían al dist pero el catálogo no los vería.
+  const localPath = resolve(root, ...LOCAL_DATA_PATH);
+  const datos = JSON.parse(await readFile(target, 'utf8'));
+  const localData = JSON.parse(await readFile(localPath, 'utf8'));
+  const extra = localData.v3 || localData;
+  for (const key of ['personas', 'servicios', 'desarrollos']) {
+    if (Array.isArray(extra[key])) datos[key] = extra[key];
+  }
+  await writeFile(target, JSON.stringify(datos), 'utf8');
 }
 
 async function copyBpmnAssets(root, dist) {

@@ -118,7 +118,9 @@ function cardMarkup(item, section) {
 
 function collection(section) {
   const datos = state.datos;
-  if (section === 'desarrollos') return ECOSYSTEM_ENTRIES;
+  // Con datos locales, los desarrollos salen del inventario real (58 fichas);
+  // el catálogo versionado sólo aporta etiquetas genéricas al build público.
+  if (section === 'desarrollos') return datos?.desarrollos?.length ? datos.desarrollos : ECOSYSTEM_ENTRIES;
   if (!datos) return GENERIC_CATALOG[section] || [];
   if (section === 'areas') return datos.areas || [];
   if (section === 'clientes') return datos.clientes || [];
