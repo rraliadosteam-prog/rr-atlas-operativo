@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { mkdtemp, mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
+import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 import { assertNoLocalArtifacts, build, validateShell } from './build.mjs';
 
@@ -97,4 +98,27 @@ test('assertNoLocalArtifacts falla si un .local aparece en el dist', async () =>
     await writeFile(join(root, 'dist', 'src', 'data', 'fuga.local.json'), '{}');
     await assert.rejects(() => assertNoLocalArtifacts(join(root, 'dist')), /Artefactos locales/);
   });
+});
+
+test('build empaqueta bpmn-js local y mantiene los datos locales fuera del dist público', async () => {
+  const repositoryRoot = resolve(fileURLToPath(new URL('../', import.meta.url)));
+  const dist = await mkdtemp(join(tmpdir(), 'rr-atlas-bpmn-build-'));
+  try {
+    await build({ root: repositoryRoot, local: true, dist });
+    const localFiles = await allFiles(dist);
+    assert.ok(localFiles.includes(join('vendor', 'bpmn-js-modeler.js')));
+    assert.ok(localFiles.includes(join('vendor', 'bpmn-js-navigated-viewer.js')));
+    assert.ok(localFiles.includes(join('vendor', 'bpmn-js.css')));
+    assert.ok(localFiles.includes(join('vendor', 'diagram-js.css')));
+    assert.ok(localFiles.includes(join('src', 'data', 'flujos-v3.local.json')));
+    assert.match(await readFile(join(dist, 'vendor', 'bpmn-js-navigated-viewer.js'), 'utf8'), /BpmnNavigatedViewer/);
+
+    await build({ root: repositoryRoot, local: false, dist });
+    const publicFiles = await allFiles(dist);
+    assert.equal(publicFiles.some((file) => file.includes('.local.')), false);
+    assert.equal(publicFiles.includes(join('src', 'data', 'flujos-v3.local.json')), false);
+    assert.ok(publicFiles.includes(join('vendor', 'bpmn-js-modeler.js')));
+  } finally {
+    await rm(dist, { recursive: true, force: true });
+  }
 });

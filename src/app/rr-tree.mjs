@@ -39,9 +39,11 @@ const PROCESS_TO_FLUJO = {
   'IN-12': 'gobierno_como_se_gobierna_la_documentacion',
   'IN-13': 'informacion_de_donde_sale_la_respuesta',
   'IN-16': 'finanzas_como_entra_y_se_sale_la_plata',
+  'DM-2': 'ventas_como_una_oportunidad_se_convierte_en_cliente',
   'DM-3': 'desarrollo_como_llega_un_producto_de_software_a_produccion',
   'CP-2': 'produccion_como_se_hace_una_pieza',
   'RE-3': 'clientes_que_pasa_despues_de_que_firman',
+  'CP-5': 'clientes_que_pasa_despues_de_entregar',
   'RO-3': 'clientes_que_pasa_despues_de_que_firman',
 };
 const MOBILE_ZOOM_MIN = 0.7;
@@ -610,8 +612,8 @@ function renderInspector() {
     const pending = document.createElement('p');
     pending.className = 'pending-note';
     pending.textContent = node.bpmnPath
-      ? `Visor bpmn-js pendiente: el archivo ${node.bpmnPath} está documentado, pero todavía no se abre desde el editor.`
-      : 'Visor bpmn-js pendiente: no hay archivo .bpmn asociado.';
+      ? `BPMN importado: ${node.bpmnPath}. Usa ⇢ para abrirlo en Vista o Edición.`
+      : 'sin BPMN';
     inspectorBody.appendChild(pending);
   }
 

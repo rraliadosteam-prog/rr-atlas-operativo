@@ -9,6 +9,8 @@
   <!-- Sistema de diseño único RR (vendorizado desde ~/rr-estilo) -->
   <link rel="stylesheet" href="/src/rr-estilo/tokens.css">
   <link rel="stylesheet" href="/src/rr-estilo/componentes.css">
+  <link rel="stylesheet" href="/vendor/diagram-js.css">
+  <link rel="stylesheet" href="/vendor/bpmn-js.css">
   <link rel="stylesheet" href="/src/styles/rr-tree.css">
   <link rel="stylesheet" href="/src/styles/atlas-catalog.css">
 </head>
@@ -155,6 +157,8 @@
       <form method="dialog"><div class="dialog-head"><div><span class="eyebrow">Cómo usarlo</span><h2>Mapa editable, sin secretos</h2></div><button class="icon-button" value="cancel" type="submit" aria-label="Cerrar guía">×</button></div><ul><li>Arrastra un nodo; el historial toma la instantánea antes del movimiento.</li><li>Usa el manejador ◇ para conectar arrastrando, o <strong>Enlazar</strong> desde el editor.</li><li>Doble clic en el título para editar en línea. Shift permite multiselección.</li><li><strong>Supr</strong> elimina; <strong>Ctrl/Cmd+Z</strong> deshace; <strong>Ctrl/Cmd+Shift+Z</strong> rehace.</li><li><strong>F</strong> encuadra, <strong>/</strong> enfoca búsqueda y las flechas mueven el foco.</li><li>Exporta JSON versionado antes de compartir. Restaurar original descarta cambios locales.</li></ul><button class="button button-primary" value="cancel" type="submit">Entendido</button></form>
     </dialog>
   </div>
+  <script src="/vendor/bpmn-js-navigated-viewer.js"></script>
+  <script src="/vendor/bpmn-js-modeler.js"></script>
   <script type="module" src="/src/app/rr-tree.mjs"></script>
   <script type="module" src="/src/app/atlas-catalog.mjs"></script>
 </body>

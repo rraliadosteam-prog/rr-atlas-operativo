@@ -1,0 +1,435 @@
+{
+  "generatedAt": "2026-10-31T22:16:41.836Z",
+  "total": 16,
+  "valid": 9,
+  "withErrors": 7,
+  "files": [
+    {
+      "file": "alianzas_como_nace_una_alianza.bpmn",
+      "md5": "a26b6527148694c3ae3230ed96af0573",
+      "moddleOk": true,
+      "moddleErrors": [],
+      "lintErrors": [],
+      "lintWarnings": [
+        {
+          "id": "t_registra",
+          "message": "Incoming flows do not join",
+          "rule": "fake-join"
+        },
+        {
+          "id": "e_fin",
+          "message": "Incoming flows do not join",
+          "rule": "fake-join"
+        }
+      ],
+      "valid": true
+    },
+    {
+      "file": "clientes_que_pasa_despues_de_entregar.bpmn",
+      "md5": "4d381cf754b95a8361d04a13b0c166ca",
+      "moddleOk": true,
+      "moddleErrors": [],
+      "lintErrors": [
+        {
+          "id": "g_vida",
+          "message": "Gateway forks and joins",
+          "rule": "no-gateway-join-fork"
+        }
+      ],
+      "lintWarnings": [
+        {
+          "id": "e_fin",
+          "message": "Incoming flows do not join",
+          "rule": "fake-join"
+        }
+      ],
+      "valid": false
+    },
+    {
+      "file": "clientes_que_pasa_despues_de_que_firman.bpmn",
+      "md5": "a93ab2a03216c8cac93446383ad4fc2f",
+      "moddleOk": true,
+      "moddleErrors": [],
+      "lintErrors": [
+        {
+          "id": "g_listo",
+          "message": "Gateway forks and joins",
+          "rule": "no-gateway-join-fork"
+        }
+      ],
+      "lintWarnings": [
+        {
+          "id": "sf_6",
+          "message": "Sequence flow has superfluous label",
+          "rule": "superfluous-label"
+        }
+      ],
+      "valid": false
+    },
+    {
+      "file": "desarrollo_como_llega_un_producto_de_software_a_produccion.bpmn",
+      "md5": "68a3e8e0b85ee5dc0ef7f81d681b9875",
+      "moddleOk": true,
+      "moddleErrors": [],
+      "lintErrors": [],
+      "lintWarnings": [
+        {
+          "id": "t_impl",
+          "message": "Incoming flows do not join",
+          "rule": "fake-join"
+        },
+        {
+          "id": "t_deploy",
+          "message": "Incoming flows do not join",
+          "rule": "fake-join"
+        },
+        {
+          "id": "sf_2",
+          "message": "Sequence flow has superfluous label",
+          "rule": "superfluous-label"
+        }
+      ],
+      "valid": true
+    },
+    {
+      "file": "finanzas_como_entra_un_peso_a_la_cuenta.bpmn",
+      "md5": "649b2cc455d05a57abd19bd97936fdf9",
+      "moddleOk": true,
+      "moddleErrors": [],
+      "lintErrors": [],
+      "lintWarnings": [
+        {
+          "id": "t_caja",
+          "message": "Incoming flows do not join",
+          "rule": "fake-join"
+        },
+        {
+          "id": "sf_3",
+          "message": "Sequence flow has superfluous label",
+          "rule": "superfluous-label"
+        }
+      ],
+      "valid": true
+    },
+    {
+      "file": "finanzas_como_entra_y_se_sale_la_plata.bpmn",
+      "md5": "43981b9914f7191a4fc891f5efeadc3a",
+      "moddleOk": true,
+      "moddleErrors": [],
+      "lintErrors": [],
+      "lintWarnings": [
+        {
+          "id": "t_informa",
+          "message": "Incoming flows do not join",
+          "rule": "fake-join"
+        },
+        {
+          "id": "sf_2",
+          "message": "Sequence flow has superfluous label",
+          "rule": "superfluous-label"
+        },
+        {
+          "id": "sf_3",
+          "message": "Sequence flow has superfluous label",
+          "rule": "superfluous-label"
+        },
+        {
+          "id": "sf_9",
+          "message": "Sequence flow has superfluous label",
+          "rule": "superfluous-label"
+        },
+        {
+          "id": "sf_12",
+          "message": "Sequence flow has superfluous label",
+          "rule": "superfluous-label"
+        }
+      ],
+      "valid": true
+    },
+    {
+      "file": "finanzas_como_se_le_paga_a_alguien.bpmn",
+      "md5": "6510a178c27acf5ae78d1343b53091cd",
+      "moddleOk": true,
+      "moddleErrors": [],
+      "lintErrors": [
+        {
+          "id": "g_firma",
+          "message": "Gateway forks and joins",
+          "rule": "no-gateway-join-fork"
+        }
+      ],
+      "lintWarnings": [
+        {
+          "id": "sf_2",
+          "message": "Sequence flow has superfluous label",
+          "rule": "superfluous-label"
+        },
+        {
+          "id": "sf_3",
+          "message": "Sequence flow has superfluous label",
+          "rule": "superfluous-label"
+        }
+      ],
+      "valid": false
+    },
+    {
+      "file": "finanzas_la_quincena.bpmn",
+      "md5": "09e7a3265e18c76cd8842552f062d68e",
+      "moddleOk": true,
+      "moddleErrors": [],
+      "lintErrors": [
+        {
+          "id": "g_abre",
+          "message": "Gateway forks and joins",
+          "rule": "no-gateway-join-fork"
+        }
+      ],
+      "lintWarnings": [
+        {
+          "id": "sf_8",
+          "message": "Sequence flow has superfluous label",
+          "rule": "superfluous-label"
+        },
+        {
+          "id": "sf_13",
+          "message": "Sequence flow has superfluous label",
+          "rule": "superfluous-label"
+        }
+      ],
+      "valid": false
+    },
+    {
+      "file": "gobierno_como_se_gobierna_la_documentacion.bpmn",
+      "md5": "555e902a060bb23d2f63c0a777c56ea4",
+      "moddleOk": true,
+      "moddleErrors": [],
+      "lintErrors": [
+        {
+          "id": "g_dueno",
+          "message": "Gateway forks and joins",
+          "rule": "no-gateway-join-fork"
+        }
+      ],
+      "lintWarnings": [
+        {
+          "id": "t_dup",
+          "message": "Incoming flows do not join",
+          "rule": "fake-join"
+        },
+        {
+          "id": "sf_5",
+          "message": "Sequence flow has superfluous label",
+          "rule": "superfluous-label"
+        },
+        {
+          "id": "sf_6",
+          "message": "Sequence flow has superfluous label",
+          "rule": "superfluous-label"
+        },
+        {
+          "id": "sf_7",
+          "message": "Sequence flow has superfluous label",
+          "rule": "superfluous-label"
+        },
+        {
+          "id": "sf_8",
+          "message": "Sequence flow has superfluous label",
+          "rule": "superfluous-label"
+        },
+        {
+          "id": "sf_9",
+          "message": "Sequence flow has superfluous label",
+          "rule": "superfluous-label"
+        },
+        {
+          "id": "sf_13",
+          "message": "Sequence flow has superfluous label",
+          "rule": "superfluous-label"
+        }
+      ],
+      "valid": false
+    },
+    {
+      "file": "ia_como_se_convierte_un_trabajo_repetitivo_en_un_agente.bpmn",
+      "md5": "017740175d71afebf4a461dfdb733946",
+      "moddleOk": true,
+      "moddleErrors": [],
+      "lintErrors": [],
+      "lintWarnings": [
+        {
+          "id": "t_fuente",
+          "message": "Incoming flows do not join",
+          "rule": "fake-join"
+        }
+      ],
+      "valid": true
+    },
+    {
+      "file": "ia_como_se_usa_la_ia_en_rr_aliados.bpmn",
+      "md5": "2a0ed9df67d4b71ecd13002299cdbc3c",
+      "moddleOk": true,
+      "moddleErrors": [],
+      "lintErrors": [],
+      "lintWarnings": [
+        {
+          "id": "t_proveedor",
+          "message": "Incoming flows do not join",
+          "rule": "fake-join"
+        },
+        {
+          "id": "t_skill",
+          "message": "Incoming flows do not join",
+          "rule": "fake-join"
+        },
+        {
+          "id": "t_docs",
+          "message": "Incoming flows do not join",
+          "rule": "fake-join"
+        }
+      ],
+      "valid": true
+    },
+    {
+      "file": "informacion_de_donde_sale_la_respuesta.bpmn",
+      "md5": "463110fc98f9f1500ba88bfcd1a4b8f3",
+      "moddleOk": true,
+      "moddleErrors": [],
+      "lintErrors": [],
+      "lintWarnings": [
+        {
+          "id": "t_busca",
+          "message": "Incoming flows do not join",
+          "rule": "fake-join"
+        },
+        {
+          "id": "t_fuente",
+          "message": "Incoming flows do not join",
+          "rule": "fake-join"
+        },
+        {
+          "id": "e_fin",
+          "message": "Incoming flows do not join",
+          "rule": "fake-join"
+        },
+        {
+          "id": "sf_1",
+          "message": "Sequence flow has superfluous label",
+          "rule": "superfluous-label"
+        },
+        {
+          "id": "sf_11",
+          "message": "Sequence flow has superfluous label",
+          "rule": "superfluous-label"
+        }
+      ],
+      "valid": true
+    },
+    {
+      "file": "legal_como_se_firma_un_contrato.bpmn",
+      "md5": "f6e990d65017400faa2aec663c074654",
+      "moddleOk": true,
+      "moddleErrors": [],
+      "lintErrors": [
+        {
+          "id": "g_firmado",
+          "message": "Gateway forks and joins",
+          "rule": "no-gateway-join-fork"
+        }
+      ],
+      "lintWarnings": [
+        {
+          "id": "t_aprueba",
+          "message": "Incoming flows do not join",
+          "rule": "fake-join"
+        }
+      ],
+      "valid": false
+    },
+    {
+      "file": "produccion_como_se_hace_una_pieza.bpmn",
+      "md5": "3e29dffa7c2f2eef5bd798df05b0b462",
+      "moddleOk": true,
+      "moddleErrors": [],
+      "lintErrors": [],
+      "lintWarnings": [
+        {
+          "id": "t_ideas",
+          "message": "Incoming flows do not join",
+          "rule": "fake-join"
+        }
+      ],
+      "valid": true
+    },
+    {
+      "file": "soporte_como_se_resuelve_un_problema_de_un_cliente.bpmn",
+      "md5": "17e439da4abb8c4147b8f6d741af2278",
+      "moddleOk": true,
+      "moddleErrors": [],
+      "lintErrors": [
+        {
+          "id": "g_ayuda",
+          "message": "Gateway forks and joins",
+          "rule": "no-gateway-join-fork"
+        },
+        {
+          "id": "g_ok",
+          "message": "Gateway forks and joins",
+          "rule": "no-gateway-join-fork"
+        }
+      ],
+      "lintWarnings": [
+        {
+          "id": "t_arregla",
+          "message": "Incoming flows do not join",
+          "rule": "fake-join"
+        },
+        {
+          "id": "sf_2",
+          "message": "Sequence flow has superfluous label",
+          "rule": "superfluous-label"
+        },
+        {
+          "id": "sf_15",
+          "message": "Sequence flow has superfluous label",
+          "rule": "superfluous-label"
+        }
+      ],
+      "valid": false
+    },
+    {
+      "file": "ventas_como_una_oportunidad_se_convierte_en_cliente.bpmn",
+      "md5": "9a780afab40054be97c90c7d48db0e4d",
+      "moddleOk": true,
+      "moddleErrors": [],
+      "lintErrors": [],
+      "lintWarnings": [
+        {
+          "id": "t_negocia",
+          "message": "Incoming flows do not join",
+          "rule": "fake-join"
+        },
+        {
+          "id": "sf_2",
+          "message": "Sequence flow has superfluous label",
+          "rule": "superfluous-label"
+        },
+        {
+          "id": "sf_3",
+          "message": "Sequence flow has superfluous label",
+          "rule": "superfluous-label"
+        },
+        {
+          "id": "sf_4",
+          "message": "Sequence flow has superfluous label",
+          "rule": "superfluous-label"
+        },
+        {
+          "id": "sf_9",
+          "message": "Sequence flow has superfluous label",
+          "rule": "superfluous-label"
+        }
+      ],
+      "valid": true
+    }
+  ]
+}

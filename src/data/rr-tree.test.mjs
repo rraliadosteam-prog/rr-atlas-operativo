@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { DEFAULT_GRAPH } from './default-graph.mjs';
 import { DIRECTUS_GRAPH } from './directus-graph.mjs';
 import {
+  DOCUMENTED_STATUS,
   FALLBACK_STATUS,
   applyLocalData,
   botDefinitions,
@@ -33,20 +34,24 @@ test('la raíz y todos los textos de las fichas describen un mapa interno', () =
 });
 
 const expectedBotTitles = [
+  'Bot Pingui',
+  'Bot secre',
+  'Bot Fin',
+  'Bot Atlas',
+  'Botardo',
   'Bot Captación',
   'Bot Ropa SaaS',
   'Bot Resto SaaS',
-  'Bot Buen Puente',
   'Bot Creadores',
   'Bot Marca RR',
+  'Bot Atención familiar',
+  'Hermes Agent (WhatsApp y NEXORA)',
+  'Bot Buen Puente',
   'Bot Media Manager',
-  'Bot Fin',
   'Bot Gains',
-  'Bot Becas y Exposicion',
-  'Bot Pingui',
-  'Bot secre',
-  'Botardo',
-  'Bot Atlas',
+  'Bot Becas y Exposición',
+  'Bot Asesor',
+  'Bot El Crítico',
 ];
 
 test('crea nodos únicos, aristas válidas y etapas por línea', () => {
@@ -92,17 +97,41 @@ test('cada enlace cruzado tiene fuente y evidencia por arista', () => {
   }
 });
 
-test('los bots sin evidencia quedan sin cross y con estado exacto de confirmación', () => {
+test('los bots sin evidencia de proceso no inventan enlaces y declaran su fuente', () => {
   const crossSources = new Set(graph.edges.filter((edge) => edge.kind === 'cross').map((edge) => edge.source));
   for (const bot of graph.nodes.filter((node) => node.type === 'bot')) {
+    assert.ok(bot.role && bot.role.length > 10, `el bot ${bot.id} no declara rol`);
+    assert.ok(bot.source && bot.source.length > 10, `el bot ${bot.id} no declara fuente`);
     if (!crossSources.has(bot.id)) {
-      assert.equal(bot.status, FALLBACK_STATUS);
-      assert.equal(graph.edges.filter((edge) => edge.source === bot.id || edge.target === bot.id).length, 0, 'Un bot sin fuente no debe tener enlaces inventados');
+      assert.ok(
+        [FALLBACK_STATUS, DOCUMENTED_STATUS].includes(bot.status),
+        `estado inesperado en ${bot.id}: ${bot.status}`,
+      );
+      assert.equal(graph.edges.filter((edge) => edge.source === bot.id || edge.target === bot.id).length, 0, 'Un bot sin fuente de proceso no debe tener enlaces inventados');
     }
   }
-  assert.equal(nodeById.get('bot-bot-creadores').status, FALLBACK_STATUS);
+  assert.equal(nodeById.get('bot-atencion-familiar').status, DOCUMENTED_STATUS);
+  assert.equal(nodeById.get('bot-atencion-familiar').desc.includes('aislado'), true);
+  assert.equal(nodeById.get('bot-el-critico').status, FALLBACK_STATUS);
+  assert.equal(nodeById.get('bot-asesor').status, FALLBACK_STATUS);
+  assert.equal(nodeById.get('bot-bot-creadores').status, DOCUMENTED_STATUS);
   assert.equal(nodeById.get('bot-media-manager').status, FALLBACK_STATUS);
-  assert.equal(nodeById.get('bot-atlas').status, FALLBACK_STATUS);
+  assert.equal(nodeById.get('bot-hermes-nexora').status, 'Responsable con fuente');
+});
+
+test('carga los clientes de la fuente local solo cuando existen y sin tocar el grafo público', () => {
+  const withClients = createRRGraph({
+    v3: { clientes: [{ id: 'cliente-ejemplo', nombre: 'Cliente de prueba local', area: 'clientes' }] },
+  });
+  const hub = withClients.nodes.find((node) => node.id === 'clients-rr');
+  assert.ok(hub, 'falta el nodo de clientes locales');
+  assert.equal(hub.status, '1 clientes');
+  const client = withClients.nodes.find((node) => node.id === 'local-client-cliente-ejemplo');
+  assert.equal(client.title, 'Cliente de prueba local');
+  assert.equal(client.localOnly, true);
+  assert.ok(withClients.edges.some((edge) => edge.source === 'clients-rr' && edge.target === client.id));
+  assert.equal(graph.nodes.some((node) => node.type === 'client' && node.localOnly), false);
+  assert.equal(createRRGraph({ v3: { clientes: [] } }).nodes.some((node) => node.id === 'clients-rr'), false);
 });
 
 test('mantiene clientes y proyectos genéricos en los datos públicos', () => {
