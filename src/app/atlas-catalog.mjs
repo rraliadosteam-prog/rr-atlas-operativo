@@ -256,7 +256,6 @@ function renderMega() {
 function setView(view) {
   state.view = view;
   const app = $('.shell');
-  const panel = $('[data-atlas-view]');
   $$('[data-view-target]').forEach((button) => {
     const active = button.dataset.viewTarget === view;
     button.setAttribute('aria-pressed', String(active));
@@ -265,8 +264,9 @@ function setView(view) {
   if (app) app.hidden = view !== 'arbol';
   const surfaces = $$('[data-atlas-surface]');
   surfaces.forEach((surface) => { surface.hidden = surface.dataset.atlasSurface !== view; });
-  if (panel) panel.hidden = view === 'arbol';
   document.body.dataset.atlasView = view;
+  // El árbol vuelve a medir su lienzo al regresar de Explorar/Mega.
+  if (view === 'arbol') window.dispatchEvent(new Event('resize'));
   if (view === 'explorar') renderGrid();
   if (view === 'mega') renderMega();
   if (view !== 'arbol') window.scrollTo({ top: 0 });
@@ -296,6 +296,8 @@ function bind() {
   if (!nav) return;
   // Las dos navs (escritorio y tabbar móvil) comparten el mismo controlador.
   $$('[data-atlas-views] [data-view-target], [data-view-target]').forEach((button) => button.addEventListener('click', () => {
+    // Cualquier vista del shell cierra el visor BPMN antes de cambiar.
+    if (document.body.dataset.flujo === 'on') window.location.hash = '#top';
     setView(button.dataset.viewTarget);
     if (button.dataset.viewTarget !== 'arbol') ensureData();
   }));

@@ -707,13 +707,27 @@ function centerOn(node) {
   setTransform();
 }
 
+function rootOfGraph(graph = state.visibleGraph) {
+  return graph.nodes.find((node) => node.type === 'root') || graph.nodes.find((node) => !node.parentId) || null;
+}
+
 function fitBounds(bounds = getGraphBounds(state.visibleGraph)) {
   const { width, height } = viewportSize();
   const padding = Math.min(44, width / 4, height / 4);
   const zoomMin = isMobileViewport() ? MOBILE_ZOOM_MIN : 0.001;
   state.zoom = Math.max(zoomMin, Math.min((width - padding * 2) / bounds.width, (height - padding * 2) / bounds.height, 1.25));
-  state.panX = Math.round((width - bounds.width * state.zoom) / 2 - bounds.left * state.zoom);
-  state.panY = Math.round((height - bounds.height * state.zoom) / 2 - bounds.top * state.zoom);
+  const root = isMobileViewport() ? rootOfGraph() : null;
+  if (root) {
+    // En móvil el mapa no entra completo: anclar la raíz arriba y centrarla,
+    // así el arranque muestra RR Labs en vez de una rama suelta.
+    const rootSize = getCardSize(root);
+    const point = positionOf(root);
+    state.panX = Math.round(width / 2 - (point.x + rootSize.width / 2) * state.zoom);
+    state.panY = Math.round(20 - point.y * state.zoom);
+  } else {
+    state.panX = Math.round((width - bounds.width * state.zoom) / 2 - bounds.left * state.zoom);
+    state.panY = Math.round((height - bounds.height * state.zoom) / 2 - bounds.top * state.zoom);
+  }
   setTransform();
 }
 
@@ -968,11 +982,33 @@ renderInspector();
 scheduleFit();
 window.addEventListener('resize', scheduleFit);
 
+function ancestorOfType(node, type) {
+  let current = node;
+  let guard = 0;
+  const graph = state.graph || state.visibleGraph;
+  while (current && guard < 16) {
+    if (current.type === type) return current;
+    current = current.parentId ? graph.nodes.find((item) => item.id === current.parentId) : null;
+    guard += 1;
+  }
+  return null;
+}
+
+function flujoCrumbs(flujoId) {
+  const entry = Object.entries(PROCESS_TO_FLUJO).find(([, id]) => id === flujoId);
+  if (!entry) return null;
+  const process = nodeById(entry[0]) || nodeById(entry[0], state.visibleGraph);
+  if (!process) return null;
+  const line = ancestorOfType(process, 'line');
+  return { line: line?.title || null, process: process.title || null };
+}
+
 function applyHashRoute() {
   const hash = String(location.hash || '');
   const flujoMatch = hash.match(/^#flujo\/(.+)$/);
   if (flujoMatch) {
-    navigateToFlujo(decodeURIComponent(flujoMatch[1]));
+    const flujoId = decodeURIComponent(flujoMatch[1]);
+    navigateToFlujo(flujoId, { crumbs: flujoCrumbs(flujoId) });
     return;
   }
   const procesoMatch = hash.match(/^#proceso\/(.+)$/);

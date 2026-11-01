@@ -105,9 +105,22 @@ test('las rutas #flujo/<id> de la carcasa v3 renderizan contenido no vacío', as
   for (const id of flujoIds) {
     const url = `${origin}/#flujo/${encodeURIComponent(id)}`;
     await navigate(url, sessionId);
+    for (let attempt = 0; attempt < 120; attempt++) {
+      const ready = await evaluate("(() => { const v = document.querySelector('#flujo-view'); const crumbs = v && !v.hidden ? v.querySelector('.flujo-crumbs') : null; return Boolean(crumbs && (crumbs.textContent || '').includes('RR Labs')); })()", sessionId);
+      if (ready) break;
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    }
     const text = await evaluate('document.body.innerText', sessionId);
     assert.ok(text && text.trim().length > 20, `Ruta #flujo/${id} no renderizó contenido`);
     assert.ok(text.includes('nodos') || text.includes('Volver al árbol'), `Ruta #flujo/${id} no muestra el visor de flujo`);
+    // El visor BPMN vive dentro del shell RR: cabecera, migas y botón volver.
+    const shell = await evaluate(`(() => { const v = document.querySelector('#flujo-view'); const top = document.querySelector('.topbar'); const crumbs = v?.querySelector('.flujo-crumbs'); const back = v?.querySelector('.flujo-back'); return { hidden: v?.hidden !== false, topbar: Boolean(top && top.getBoundingClientRect().height > 0), crumbs: crumbs?.textContent || '', back: Boolean(back) }; })()`, sessionId);
+    const crumbs = shell.crumbs.replace(/\s+/g, ' ').trim();
+    assert.equal(shell.hidden, false, `Ruta #flujo/${id} no muestra la vista de flujo`);
+    assert.ok(shell.topbar, `Ruta #flujo/${id} no conserva la cabecera RR`);
+    const crumbParts = crumbs.split('/').map((part) => part.trim()).filter(Boolean);
+    assert.deepEqual([crumbParts[0], crumbParts.length, crumbParts[crumbParts.length - 1]], ['RR Labs', 4, 'flujo'], `Migas RR Labs / línea / proceso / flujo: ${crumbs}`);
+    assert.ok(shell.back, `Ruta #flujo/${id} no tiene botón volver al árbol`);
   }
 
   await send('Target.closeTarget', { targetId });

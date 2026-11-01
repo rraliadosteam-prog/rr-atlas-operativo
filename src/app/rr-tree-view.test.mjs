@@ -185,6 +185,8 @@ for (const width of [390, 1440]) {
       const initial = await bounds(page); metrics.push({ test: 'P2', width, initial });
       if (width < 761) {
         assert.ok(parseInt(initial.zoom, 10) / 100 >= 0.6, `Zoom inicial móvil >= 0.6: ${initial.zoom}`);
+        const rootBox = await page.evaluate(`(() => { const c = document.querySelector('.node-card[data-id="rr-labs"]').getBoundingClientRect(); const w = document.querySelector('[data-canvas-wrap]').getBoundingClientRect(); return { top: c.top, bottom: c.bottom, left: c.left, right: c.right, wrapTop: w.top, wrapBottom: w.bottom, wrapLeft: w.left, wrapRight: w.right }; })()`);
+        assert.ok(rootBox.top >= rootBox.wrapTop - 1 && rootBox.bottom <= rootBox.wrapBottom + 1 && rootBox.left >= rootBox.wrapLeft - 1 && rootBox.right <= rootBox.wrapRight + 1, `En móvil el árbol arranca con la raíz RR Labs visible: ${JSON.stringify(rootBox)}`);
       } else {
         assertFit(initial);
       }
