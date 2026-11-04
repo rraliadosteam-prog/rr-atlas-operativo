@@ -5,6 +5,7 @@ import { rrRendererModule } from './rr-renderer.mjs';
 import { readRrTheme } from './rr-theme.mjs';
 import { validateXml } from './lint/run.mjs';
 import { findSensitive } from '../core/process-model.mjs';
+import { separarNotas } from '../core/texto.mjs';
 import {
   MARGEN_ENCUADRE,
   PISO_LEGIBILIDAD_DIAGRAMA,
@@ -484,25 +485,9 @@ export function createBpmnWorkspace({ container, onReport, onElement, onChange }
   }
 
   // Las notas, la fuente y el corte viven en la documentación del elemento:
-  // el XML es la verdad del diagrama y así sobreviven al export.
-  function separarNotas(texto) {
-    const notas = [];
-    let fuente = '';
-    let corte = '';
-    for (const linea of String(texto || '').split('\n')) {
-      const limpio = linea.trim();
-      if (/^fuente\s*:/i.test(limpio)) {
-        fuente = limpio.replace(/^fuente\s*:\s*/i, '');
-        continue;
-      }
-      if (/^corte\s*:/i.test(limpio)) {
-        corte = limpio.replace(/^corte\s*:\s*/i, '');
-        continue;
-      }
-      notas.push(linea);
-    }
-    return { notas: notas.join('\n').trim(), fuente, corte };
-  }
+  // el XML es la verdad del diagrama y así sobreviven al export. La regla de
+  // separación es **una sola** y vive en `src/core/texto.mjs` (fase 2 · ítem
+  // 23): el motor, la banda y el inspector usan la misma.
 
   function componerNotas({ notas, fuente, corte }, actual) {
     const previo = separarNotas(actual);

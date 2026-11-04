@@ -2,25 +2,34 @@
 // Solo nombre canónico, estado y una nota corta: nunca cifras, nunca datos
 // personales, nunca cuentas. Cada registro trae su fuente y su corte.
 //
-// Regla: si el estado no está escrito en la fuente, va «sin confirmar».
-// El modelo de datos v5 (fase 2) will replace este archivo por los JSON de
-// src/data/base/*.json; aquí queda la versión mínima que ya se puede usar.
+// ── Respaldo temporal (fase 2 · ítem 26) ────────────────────────────────
+// Esta lista **ya no es la fuente**: es una **copia vigilada** de la lista
+// canónica de clientes, que es `src/data/base/clientes.json`. La puerta
+// `verificar:cierre:final` compara las dos **id por id y estado por estado**
+// (11 clientes) y **falla** si difieren, así que la copia no puede quedarse
+// vieja sin que nadie se entere. `scripts/verificar-dividido.mjs` exige
+// además 11 tarjetas: la lista no puede cambiar de tamaño sin romper esa
+// puerta.
 //
-// Decisión de Rosas (2026-11-02 19:22): en clientes solo hay dos estados.
-// Activos: BOGA, Candilejas e IMF (Weddings en su mensaje; en las fuentes de
-// RR el nombre canónico es «IMF Visions»). Los demás quedan en pausa y se
-// quita «Sin confirmar» del estado de clientes. Las notas de cada tarjeta
-// siguen citando la fuente y su corte.
+// El archivo **sigue siendo síncrono y sigue llevando la lista escrita**:
+// no puede leer el JSON (el navegador no soporta
+// `import … with { type: 'json' }`, ver `scripts/build.mjs:87-96`) y sus dos
+// consumidores (`src/app/bpmn-view.mjs:13` y
+// `scripts/verificar-cierre-final.mjs:47`) lo importan de forma síncrona.
 //
-// Decisión de Rosas (2026-11-02 21:33): «IMF Weddings» e «IMF Visions» son EL
-// MISMO cliente. En los datos y en la interfaz queda un solo nombre:
-// «IMF Weddings», sin duplicados. La fuente que dice «IMF Visions» se sigue
-// citando en la nota de la tarjeta.
-
-export const FUENTE_CLIENTES = 'RR · 00_RUTAS.md y 20_Empresa/proyectos.md';
-export const CORTE_CLIENTES = '2026-10-14';
-export const FUENTE_SERVICIOS = 'RR · Manual de los bots de RR (oct 2026) y árbol del Atlas';
-export const CORTE_SERVICIOS = '2026-10-24';
+// Regla de estado (decisión del dueño): activo = `estado === 'activo'`.
+// Activos: **BOGA, Candilejas + 553 e IMF Weddings**. Los demás, en pausa.
+// El estado nunca se inventa: si la fuente no lo dice, va «sin confirmar».
+//
+// «IMF Visions» **no** puede aparecer como nombre de cliente: por decisión
+// del 2026-11-02 (21:33) «IMF Weddings» e «IMF Visions» son **el mismo**
+// cliente, y en la interfaz queda un solo nombre. La fuente que dice
+// «IMF Visions» se sigue citando en la nota de la tarjeta.
+//
+// Los 9 `SERVICIOS` de abajo **no tienen fuente canónica**: no existe una
+// lista de servicios en `src/data/base/*.json`. Por eso **no se les inventa
+// una** y **no se les pone fecha** de lista; cada servicio cita la fuente
+// que sí conoce (el manual de los bots de RR) y su corte.
 
 export const ESTADOS = {
   activo: { label: 'Activo', tone: 'ok' },
@@ -34,7 +43,7 @@ export const ESTADOS = {
 
 export const CLIENTES = [
   {
-    id: 'candilejas-553',
+    id: 'cliente-candilejas',
     nombre: 'Candilejas + 553',
     estado: 'activo',
     nota: 'Proyecto multi-sede: pedidos, panel de cocina y meseros, NFC en mesas.',
@@ -42,7 +51,7 @@ export const CLIENTES = [
     corte: '2026-10-14',
   },
   {
-    id: 'wundeer',
+    id: 'cliente-wundeer',
     nombre: 'Wundeer',
     estado: 'pausado',
     nota: 'Desarrollo, contenido y pauta. Contrato pendiente de confirmar.',
@@ -50,7 +59,7 @@ export const CLIENTES = [
     corte: '2026-10-14',
   },
   {
-    id: 'boga',
+    id: 'cliente-boga',
     nombre: 'BOGA',
     estado: 'activo',
     nota: 'Relación comercial activa.',
@@ -58,7 +67,7 @@ export const CLIENTES = [
     corte: '2026-09-26',
   },
   {
-    id: 'imf-weddings',
+    id: 'cliente-imf',
     nombre: 'IMF Weddings',
     estado: 'activo',
     nota: 'Relación comercial activa. Es el mismo cliente que en las fuentes aparece como «IMF Visions».',
@@ -66,7 +75,7 @@ export const CLIENTES = [
     corte: '2026-09-26',
   },
   {
-    id: 'satiro-sushi',
+    id: 'cliente-satiro',
     nombre: 'Satiro_Sushi',
     estado: 'pausado',
     nota: 'Relación pausada.',
@@ -74,7 +83,7 @@ export const CLIENTES = [
     corte: '2026-09-26',
   },
   {
-    id: 'amsterdam',
+    id: 'cliente-amsterdam',
     nombre: 'Amsterdam',
     estado: 'pausado',
     nota: 'Nombre canónico registrado en el inventario de rutas.',
@@ -82,7 +91,7 @@ export const CLIENTES = [
     corte: '2026-09-26',
   },
   {
-    id: 'zapatos-shoes',
+    id: 'cliente-zapatos',
     nombre: 'Zapatos / Shoes Colombia',
     estado: 'pausado',
     nota: 'La relación misma está sin confirmar.',
@@ -90,7 +99,7 @@ export const CLIENTES = [
     corte: '2026-09-26',
   },
   {
-    id: 'turismo-anheyca',
+    id: 'cliente-anheyca',
     nombre: 'Turismo Anheyca',
     estado: 'pausado',
     nota: 'Relación sin documentar.',
@@ -98,7 +107,7 @@ export const CLIENTES = [
     corte: '2026-09-26',
   },
   {
-    id: 'billares-charly-brown',
+    id: 'cliente-charly-brown',
     nombre: 'Billares Charly Brown',
     estado: 'pausado',
     nota: 'Relación sin confirmar.',
@@ -106,7 +115,7 @@ export const CLIENTES = [
     corte: '2026-09-26',
   },
   {
-    id: 'siraitia',
+    id: 'cliente-siraitia',
     nombre: 'Siraitia',
     estado: 'pausado',
     nota: 'Cliente histórico en la fuente; la relación ya no está activa.',
@@ -114,7 +123,7 @@ export const CLIENTES = [
     corte: '2026-09-26',
   },
   {
-    id: 'alma-y-mente',
+    id: 'cliente-alma-mente',
     nombre: 'Alma_y_Mente',
     estado: 'pausado',
     nota: 'Cliente histórico en la fuente; la relación ya no está activa.',

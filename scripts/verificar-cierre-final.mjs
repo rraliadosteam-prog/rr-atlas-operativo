@@ -48,6 +48,7 @@ import { CLIENTES as CLIENTES_UI } from '../src/data/inicio-tarjetas.mjs';
 import { AVISO_GUIA, SIMBOLOS } from '../src/bpmn/leyenda.mjs';
 import {
   CAMPOS_PROHIBIDOS,
+  COLECCIONES,
   SCHEMA_VERSION,
   STORAGE_KEY,
   crearModelo,
@@ -220,6 +221,39 @@ check(
   `datos: ${nombresClientes.filter((n) => /imf/i.test(n)).join(', ') || '—'} · interfaz: ${nombresUi.filter((n) => /imf/i.test(n)).join(', ') || '—'}${duplicados.length ? ` · duplicados: ${duplicados.join(', ')}` : ''}`,
 );
 
+// Fase 2 · ítem 26: la lista de tarjetas del panel «Inicio» ya no es una
+// fuente: es una **copia vigilada** de `src/data/base/clientes.json`. Se
+// compara **id por id y estado por estado** (11 clientes) y falla si difieren.
+const basePorId = new Map(clientesBase.map((cliente) => [cliente.id, cliente]));
+const uiPorId = new Map(CLIENTES_UI.map((cliente) => [cliente.id, cliente]));
+const idsBase = [...basePorId.keys()].sort();
+const idsUi = [...uiPorId.keys()].sort();
+const mismosIds = idsBase.length === idsUi.length && idsBase.every((id, indice) => id === idsUi[indice]);
+const diferencias = [];
+for (const id of idsBase) {
+  const enBase = basePorId.get(id);
+  const enUi = uiPorId.get(id);
+  if (!enUi) {
+    diferencias.push(`${id}: no está en la copia`);
+    continue;
+  }
+  if (enUi.estado !== enBase.estado) diferencias.push(`${id}: estado «${enUi.estado}» vs «${enBase.estado}»`);
+  const nombreBase = enBase.nombreCanonico ?? enBase.nombre;
+  if (enUi.nombre !== nombreBase) diferencias.push(`${id}: nombre «${enUi.nombre}» vs «${nombreBase}»`);
+}
+for (const id of idsUi) {
+  if (!basePorId.has(id)) diferencias.push(`${id}: está en la copia y no en la base`);
+}
+const copiaVigilada = mismosIds && !diferencias.length && clientesBase.length === 11 && CLIENTES_UI.length === 11;
+check(
+  'clientes-copia-vigilada',
+  'La lista de tarjetas es copia de `clientes.json`, id por id y estado por estado (11 clientes)',
+  copiaVigilada,
+  copiaVigilada
+    ? `${idsBase.length} ids y estados coinciden`
+    : `ids base: ${idsBase.length} · ids copia: ${idsUi.length} · ${diferencias.length ? diferencias.join(' · ') : 'los ids no coinciden'}`,
+);
+
 const guiaUsaAviso = bpmnView.includes('AVISO_GUIA');
 check(
   'guia-provisional',
@@ -335,8 +369,10 @@ check(
 let registros = 0;
 const sinFuente = [];
 const corteInvalido = [];
-for (const [coleccion, items] of Object.entries(BASE)) {
-  for (const item of items) {
+// Se recorre `COLECCIONES`, no el base entero: la base trae además el
+// registro de la empresa, que es un **objeto** y no una lista (fase 2 · ítem 19).
+for (const coleccion of COLECCIONES) {
+  for (const item of BASE[coleccion] ?? []) {
     registros += 1;
     if (!String(item.fuente ?? '').trim()) sinFuente.push(`${coleccion}:${item.id}`);
     if (!/^\d{4}-\d{2}-\d{2}$/.test(String(item.corte ?? '').trim())) corteInvalido.push(`${coleccion}:${item.id}`);

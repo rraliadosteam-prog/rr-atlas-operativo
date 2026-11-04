@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { crearStore, crearMemoria } from './store.mjs';
+import { crearStore, crearMemoria, ORIGEN_DATOS } from './store.mjs';
 import { STORAGE_KEY } from './model.mjs';
 
 const persona = (extra = {}) => ({
@@ -65,4 +65,29 @@ test('el historial no crece sin límite', () => {
   const store = crearStore({ base: { persona: [persona()] }, limiteHistorial: 3 });
   for (let i = 0; i < 6; i += 1) store.aplicar('persona', 'persona-1', { estado: `estado-${i}` });
   assert.equal(store.estado().historial.length, 3);
+});
+
+// ── Fase 2 · ítem 90: lo materializado y de dónde sale lo que se ve ──────
+
+test('el store dice de dónde salen los datos que se están viendo', () => {
+  const store = crearStore({ base: { persona: [persona()] } });
+  assert.equal(store.tieneCambiosLocales(), false);
+  assert.equal(store.origenDatos(), 'servidor');
+  store.aplicar('persona', 'persona-1', { estado: 'histórico' });
+  assert.equal(store.tieneCambiosLocales(), true);
+  assert.equal(store.origenDatos(), 'equipo');
+  store.restaurarBase();
+  assert.equal(store.origenDatos(), 'servidor');
+});
+
+test('las palabras del origen son las del vocabulario de la fase 2', () => {
+  assert.equal(ORIGEN_DATOS.servidor, 'la versión del Atlas que trae el servidor');
+  assert.equal(ORIGEN_DATOS.equipo, 'la versión de este equipo');
+});
+
+test('lo materializado es la base con los cambios de este equipo encima', () => {
+  const store = crearStore({ base: { persona: [persona()] } });
+  assert.equal(store.materializado().persona[0].estado, 'activo');
+  store.aplicar('persona', 'persona-1', { estado: 'histórico' });
+  assert.equal(store.materializado().persona[0].estado, 'histórico');
 });

@@ -51,6 +51,91 @@ export const ESTADOS_PROCESO = Object.freeze(['válido', 'borrador', 'con deuda'
 export const ESTADOS_CLIENTE = Object.freeze(['activo', 'prospecto', 'pausado', 'histórico', 'sin confirmar']);
 export const TIPOS_ROL = Object.freeze(['humano', 'bot', 'externo']);
 
+/**
+ * Los tres vocabularios de estado que se ven en pantalla, en una sola tabla
+ * (fase 2 · ítem 25). Antes había dos listas con dos valores repetidos y
+ * significados distintos; esta es la **única**.
+ *
+ * · El **rail** (`statusLabels`, `src/data/rr-tree.mjs`).
+ * · El **panel de diagramas** (`ESTADOS`, `src/app/bpmn-view.mjs`).
+ * · El **store v5** (`ESTADOS_PROCESO`, aquí arriba).
+ *
+ * El `estado` de la base **NO se traduce**: es vocabulario de RR (11 valores
+ * distintos: `activo`, `sin confirmar`, `en desarrollo`, `vigente`,
+ * `histórico`, `en construcción`, `transversal`, `pausado`, `firmado`,
+ * `producción`, `local`) y traducirlo **destruiría información**. Solo se
+ * traduce cuando ese estado tiene equivalente en `ESTADOS_PROCESO`.
+ *
+ * Los otros dos vocabularios del repo (`ESTADOS_CLIENTE` y `PROCESS_STATES`,
+ * `src/core/process-model.mjs`) **no** son vocabularios de la pantalla y no
+ * entran en esta tabla.
+ */
+export const ESTADOS_VISIBLES = Object.freeze({
+  'válido': 'Diagrama válido',
+  'borrador': 'Diagrama en borrador',
+  'con deuda': 'Diagrama con deuda pendiente',
+  'solo texto': 'Solo texto (sin diagrama)',
+  'no existe': 'No hay diagrama',
+  'en pausa': 'En pausa',
+  'sin confirmar': 'Sin confirmar',
+});
+
+/** La clave de cada vocabulario y su equivalente canónico (el del store v5). */
+export const EQUIVALENCIAS_ESTADO = Object.freeze({
+  rail: Object.freeze({
+    valido: 'válido',
+    borrador: 'borrador',
+    deuda: 'con deuda',
+    texto: 'solo texto',
+    'no-existe': 'no existe',
+    pausa: 'en pausa',
+  }),
+  panel: Object.freeze({
+    valido: 'válido',
+    borrador: 'borrador',
+    'con-deuda': 'con deuda',
+  }),
+});
+
+/**
+ * El estado canónico (el del store v5) de una clave de rail o de panel.
+ *
+ * @param {string} estado
+ * @returns {string|null} el estado canónico, o `null` si no tiene equivalente
+ */
+export function estadoCanonico(estado) {
+  const clave = String(estado ?? '').trim();
+  if (ESTADOS_PROCESO.includes(clave)) return clave;
+  return EQUIVALENCIAS_ESTADO.rail[clave] ?? EQUIVALENCIAS_ESTADO.panel[clave] ?? null;
+}
+
+/**
+ * El texto visible de un estado.
+ *
+ * Un estado desconocido devuelve «sin confirmar», **nunca** `undefined`.
+ *
+ * @param {string} estado
+ * @returns {string}
+ */
+export function estadoVisible(estado) {
+  const canonico = estadoCanonico(estado);
+  return ESTADOS_VISIBLES[canonico] ?? ESTADOS_VISIBLES['sin confirmar'];
+}
+
+/**
+ * El texto visible de un estado **que tenga equivalente** en
+ * `ESTADOS_PROCESO`, o `null` si es vocabulario de RR (que se muestra
+ * tal cual).
+ *
+ * @param {string} estado
+ * @returns {string|null}
+ */
+export function traducirEstado(estado) {
+  const canonico = estadoCanonico(estado);
+  if (!canonico) return null;
+  return ESTADOS_VISIBLES[canonico] ?? null;
+}
+
 export const SIN_CONFIRMAR = 'sin confirmar';
 
 export class ModeloError extends Error {

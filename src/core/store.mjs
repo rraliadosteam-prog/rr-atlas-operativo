@@ -23,6 +23,19 @@ import {
 
 const clone = (value) => JSON.parse(JSON.stringify(value));
 
+/**
+ * De dónde salen los datos que se están viendo (fase 2 · ítem 90).
+ *
+ * Son las **mismas palabras** que usa el vocabulario de la fase 2: el índice
+ * y los conteos se calculan sobre lo materializado (base + cambios locales)
+ * cuando hay store, y sobre la base del repo cuando no lo hay. La pantalla
+ * dice cuál de las dos está viendo.
+ */
+export const ORIGEN_DATOS = Object.freeze({
+  servidor: 'la versión del Atlas que trae el servidor',
+  equipo: 'la versión de este equipo',
+});
+
 /** Memoria local para pruebas (y para el caso de navegador sin localStorage). */
 export function crearMemoria(inicial = {}) {
   const datos = new Map(Object.entries(inicial));
@@ -103,6 +116,16 @@ export function crearStore({ base = {}, storage = null, limiteHistorial = LIMITE
     emitir(motivo);
   }
 
+  /** ¿Hay cambios locales de este equipo encima de la base? */
+  function tieneCambiosLocales() {
+    return COLECCIONES.some((coleccion) => Object.keys(modelo.cambios[coleccion] ?? {}).length > 0);
+  }
+
+  /** De dónde salen los datos que se ven: el servidor o este equipo. */
+  function origenDatos() {
+    return tieneCambiosLocales() ? 'equipo' : 'servidor';
+  }
+
   return {
     estado,
 
@@ -174,6 +197,14 @@ export function crearStore({ base = {}, storage = null, limiteHistorial = LIMITE
     validar() {
       return validar({ ...modelo, exportadoEn });
     },
+
+    /** Las entidades materializadas (base + cambios locales). */
+    materializado() {
+      return materializado();
+    },
+
+    tieneCambiosLocales,
+    origenDatos,
 
     cargar,
     persistir,

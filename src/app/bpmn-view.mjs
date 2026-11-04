@@ -60,25 +60,6 @@ function colorDe(id) {
   return (estilos.getPropertyValue(opcion.variable) || '').trim();
 }
 
-function separarNotas(texto) {
-  const notas = [];
-  let fuente = '';
-  let corte = '';
-  for (const linea of String(texto || '').split('\n')) {
-    const limpio = linea.trim();
-    if (/^fuente\s*:/i.test(limpio)) {
-      fuente = limpio.replace(/^fuente\s*:\s*/i, '');
-      continue;
-    }
-    if (/^corte\s*:/i.test(limpio)) {
-      corte = limpio.replace(/^corte\s*:\s*/i, '');
-      continue;
-    }
-    notas.push(linea);
-  }
-  return { notas: notas.join('\n').trim(), fuente, corte };
-}
-
 /**
  * El contenido de la banda de lectura del paso, **en datos puros** (sin
  * DOM): lo que la vista escribe en la banda sale de aquí y se prueba en
@@ -226,11 +207,13 @@ export function createBpmnView({ root, shell, notify, onAjustes }) {
     }
   };
 
-  async function cargarCatalogo() {
-    const respuesta = await fetch('/src/bpmn/seeds/index.json', { cache: 'no-cache' });
-    if (!respuesta.ok) throw new Error(`No se pudo leer el catálogo (HTTP ${respuesta.status})`);
-    const datos = await respuesta.json();
-    catalogo = Array.isArray(datos.procesos) ? datos.procesos : [];
+  async function cargarCatalogoDeDiagramas() {
+    // El `fetch` lo hace `src/core/fuentes.mjs` (el único módulo que baja
+    // datos): aquí solo se pide (fase 2 · ítem 84). El módulo se carga con
+    // `await import()`: ningún módulo nuevo en la primera pintura (§4.2).
+    const { cargarCatalogo } = await import('../core/fuentes.mjs');
+    const procesos = await cargarCatalogo();
+    catalogo = procesos;
     return catalogo;
   }
 
@@ -513,9 +496,8 @@ export function createBpmnView({ root, shell, notify, onAjustes }) {
           onChange: () => {},
         });
       }
-      const respuesta = await fetch(`/src/bpmn/seeds/${proceso.archivo}`, { cache: 'no-cache' });
-      if (!respuesta.ok) throw new Error(`HTTP ${respuesta.status}`);
-      const semilla = await respuesta.text();
+      const { cargarSemilla } = await import('../core/fuentes.mjs');
+      const semilla = await cargarSemilla(proceso.archivo);
       const guardado = leerGuardado(proceso.id);
       await secundario.open(guardado || semilla, { fileName: proceso.archivo, editable: false });
       // El visor de al lado muestra el proceso entero, aunque sea pequeño.
@@ -683,7 +665,21 @@ export function createBpmnView({ root, shell, notify, onAjustes }) {
     campos.color.innerHTML = opciones.join('');
   }
 
-  function mostrarElemento(elemento) {
+  /**
+   * La regla que separa la nota de la fuente y del corte vive en
+   * `src/core/texto.mjs`. Se carga con `await import()` la primera vez que se
+   * usa (fase 2 · §4.2): **ningún módulo nuevo en el camino de la primera
+   * pintura** del mapa.
+   */
+  let separadorDeNotas = null;
+  async function separarNotas(texto) {
+    if (!separadorDeNotas) {
+      ({ separarNotas: separadorDeNotas } = await import('../core/texto.mjs'));
+    }
+    return separadorDeNotas(texto);
+  }
+
+  async function mostrarElemento(elemento) {
     if (!inspector) return;
     if (!elemento) {
       inspector.hidden = true;
@@ -695,7 +691,10 @@ export function createBpmnView({ root, shell, notify, onAjustes }) {
     inspectorTitulo.textContent = elemento.name || 'Sin nombre';
     const tipo = TIPO[elemento.type] ?? elemento.type ?? 'Elemento';
     inspectorMeta.textContent = `${tipo} · ${elemento.incoming ?? 0} entradas · ${elemento.outgoing ?? 0} salidas`;
-    const separacion = separarNotas(elemento.documentation || '');
+    const separacion = await separarNotas(elemento.documentation || '');
+    // Mientras cargaba la regla, la persona pudo elegir otro elemento: si es
+    // así, este pintado ya está viejo y no se escribe.
+    if (seleccion !== elemento) return;
     if (campos.nombre) campos.nombre.value = elemento.name || '';
     if (campos.notas) campos.notas.value = separacion.notas;
     if (campos.fuente) campos.fuente.value = separacion.fuente;
@@ -757,9 +756,8 @@ export function createBpmnView({ root, shell, notify, onAjustes }) {
     try {
       let contenido = xml;
       if (!contenido) {
-        const respuesta = await fetch(`/src/bpmn/seeds/${proceso.archivo}`, { cache: 'no-cache' });
-        if (!respuesta.ok) throw new Error(`HTTP ${respuesta.status}`);
-        const semilla = await respuesta.text();
+        const { cargarSemilla } = await import('../core/fuentes.mjs');
+        const semilla = await cargarSemilla(proceso.archivo);
         const guardado = leerGuardado(proceso.id);
         contenido = guardado || semilla;
         origen = guardado ? 'local' : 'semilla';
@@ -1133,7 +1131,7 @@ export function createBpmnView({ root, shell, notify, onAjustes }) {
     aplicarCompleto(Boolean(procesoId));
     if (!catalogo.length) {
       try {
-        await cargarCatalogo();
+        await cargarCatalogoDeDiagramas();
       } catch (error) {
         vacio.hidden = false;
         vacio.innerHTML = `<strong>No se pudo cargar el catálogo</strong><span>${esc(error.message)}</span>`;

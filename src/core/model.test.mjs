@@ -3,6 +3,12 @@ import assert from 'node:assert/strict';
 
 import {
   COLECCIONES,
+  EQUIVALENCIAS_ESTADO,
+  ESTADOS_PROCESO,
+  ESTADOS_VISIBLES,
+  estadoCanonico,
+  estadoVisible,
+  traducirEstado,
   SCHEMA_VERSION,
   crearModelo,
   diff,
@@ -127,4 +133,44 @@ test('importar un paquete con campo prohibido no toca nada', () => {
   const paquete = exportar(crearModelo({ persona: [persona()] }), { exportadoEn: '2026-11-02T00:00:00.000Z' });
   paquete.base.persona[0].salario = '3.000.000';
   assert.throws(() => importar(paquete), (error) => error.code === 'VALIDACION');
+});
+
+// ── Fase 2 · ítem 25: la tabla de equivalencias de los tres vocabularios ──
+
+test('cada estado real del store v5 tiene su equivalente visible', () => {
+  for (const estado of ESTADOS_PROCESO) {
+    assert.ok(ESTADOS_VISIBLES[estado], `falta el texto visible de «${estado}»`);
+    assert.equal(estadoVisible(estado), ESTADOS_VISIBLES[estado]);
+  }
+});
+
+test('las claves del rail y del panel apuntan al mismo estado canónico', () => {
+  for (const [clave, canonico] of Object.entries(EQUIVALENCIAS_ESTADO.rail)) {
+    assert.equal(estadoCanonico(clave), canonico);
+    assert.equal(estadoVisible(clave), ESTADOS_VISIBLES[canonico]);
+  }
+  for (const [clave, canonico] of Object.entries(EQUIVALENCIAS_ESTADO.panel)) {
+    assert.equal(estadoCanonico(clave), canonico);
+    assert.equal(estadoVisible(clave), ESTADOS_VISIBLES[canonico]);
+  }
+  // El rail y el panel dicen lo mismo del mismo estado.
+  assert.equal(estadoVisible('valido'), estadoVisible('válido'));
+  assert.equal(estadoVisible('deuda'), estadoVisible('con-deuda'));
+});
+
+test('un estado desconocido devuelve «sin confirmar», nunca undefined', () => {
+  assert.equal(estadoVisible('no-existe-este'), 'Sin confirmar');
+  assert.equal(estadoVisible(''), 'Sin confirmar');
+  assert.equal(estadoVisible(undefined), 'Sin confirmar');
+  assert.notEqual(estadoVisible('no-existe-este'), undefined);
+});
+
+test('el estado del dato (vocabulario de RR) no se traduce: se muestra tal cual', () => {
+  const estadosBase = ['activo', 'en desarrollo', 'vigente', 'histórico', 'en construcción', 'transversal', 'pausado', 'firmado', 'producción', 'local'];
+  for (const estado of estadosBase) {
+    assert.equal(estadoCanonico(estado), null, `«${estado}» no debería traducirse`);
+    assert.equal(traducirEstado(estado), null, `«${estado}» no debería traducirse`);
+  }
+  // Los once estados de la base son vocabulario de RR.
+  assert.equal(estadosBase.length + 1, 11);
 });

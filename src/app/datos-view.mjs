@@ -13,8 +13,7 @@
 // registro lleva su fuente y su corte. El validador rechaza los campos
 // prohibidos (salario, cédula, cuenta, token, password).
 
-import { componerBase, ARCHIVOS_BASE } from '../data/base/componer.mjs';
-import { crearStore } from '../core/store.mjs';
+import { ORIGEN_DATOS } from '../core/store.mjs';
 import { COLECCIONES, SCHEMA_VERSION, diff, importar } from '../core/model.mjs';
 import { PENDIENTES, agruparPendientes, lineaPendiente } from '../data/pendientes.mjs';
 import { confirmar } from './confirmar.mjs';
@@ -116,33 +115,17 @@ export function textoCambio(cambio) {
  * La base se baja por `fetch` (no como módulos JSON) para que la app no
  * dependa del soporte de módulos JSON del navegador: si la base no carga, solo
  * se cae la vista Datos y el resto del Atlas sigue vivo.
+ *
+ * El `fetch` **no** lo hace esta vista: lo hace `src/core/fuentes.mjs`, que es
+ * el único módulo del Atlas que baja datos y el único que memoriza (fase 2 ·
+ * ítem 84). Aquí solo se **pide**.
  */
-export async function cargarBase(ruta = '/src/data/base') {
-  const archivos = await Promise.all(ARCHIVOS_BASE.map(async (archivo) => {
-    const respuesta = await fetch(`${ruta}/${archivo}`, { cache: 'no-cache' });
-    if (!respuesta.ok) throw new Error(`No se pudo cargar ${archivo} (${respuesta.status}).`);
-    return [archivo.replace('.json', ''), await respuesta.json()];
-  }));
-  const crudos = Object.fromEntries(archivos);
-  return componerBase({
-    empresa: crudos.empresa,
-    equipo: crudos.equipo,
-    clientes: crudos.clientes,
-    proyectos: crudos.proyectos,
-    procesos: crudos.procesos,
-  });
-}
-
-function almacenamientoSeguro() {
-  try {
-    const storage = window.localStorage;
-    const sonda = '__rr_atlas_probe__';
-    storage.setItem(sonda, '1');
-    storage.removeItem(sonda);
-    return storage;
-  } catch {
-    return null;
-  }
+async function pedirBase() {
+  // `src/core/fuentes.mjs` se carga con `await import()`: **ningún módulo
+  // nuevo en el camino de la primera pintura** del mapa (fase 2 · §4.2).
+  const { cargarBase, obtenerStore } = await import('../core/fuentes.mjs');
+  await cargarBase();
+  return obtenerStore();
 }
 
 export function createDatosView({ root, shell, notify } = {}) {
@@ -178,11 +161,14 @@ export function createDatosView({ root, shell, notify } = {}) {
   function renderDiff(cambios) {
     if (!listaDiff) return;
     const descritos = describirDiff(cambios);
+    // La pantalla dice cuál de las dos versiones está viendo (fase 2 · ítem 90),
+    // con las palabras del vocabulario de la fase 2.
+    const origen = store?.origenDatos?.() === 'equipo' ? ORIGEN_DATOS.equipo : ORIGEN_DATOS.servidor;
     if (!descritos.length) {
-      listaDiff.innerHTML = '<p class="datos__vacio">No hay cambios locales: el Atlas está en la base del repo.</p>';
+      listaDiff.innerHTML = `<p class="datos__vacio">No hay cambios locales: estás viendo ${origen}.</p>`;
       return;
     }
-    listaDiff.innerHTML = `<ul class="datos__lista">${descritos
+    listaDiff.innerHTML = `<p class="datos__vacio">Estás viendo ${origen}: ${descritos.length} cambio(s) sobre ${ORIGEN_DATOS.servidor}.</p><ul class="datos__lista">${descritos
       .map((cambio) => `<li class="datos__linea"><span class="datos__tipo" data-tipo="${esc(cambio.tipo)}">${esc(cambio.etiqueta)}</span> ${esc(textoCambio(cambio))}</li>`)
       .join('')}</ul>`;
   }
@@ -259,14 +245,16 @@ export function createDatosView({ root, shell, notify } = {}) {
 
   store?.suscribir(() => render());
 
-  /** Crea el store la primera vez que se necesita (la base se baja perezosa). */
+  /**
+   * Pide el store al módulo que lo tiene (fase 2 · ítem 90): el store tiene
+   * un dueño único y lo que la vista memoriza es la **instancia**, no la base.
+   */
   async function asegurarStore() {
     if (store) return store;
     if (!cargando) {
       cargando = (async () => {
-        const base = await cargarBase();
-        const nuevo = crearStore({ base, storage: almacenamientoSeguro() });
-        nuevo.cargar();
+        const nuevo = await pedirBase();
+        if (!nuevo) throw new Error('La base del Atlas no está cargada.');
         nuevo.suscribir(() => render());
         store = nuevo;
         return store;
