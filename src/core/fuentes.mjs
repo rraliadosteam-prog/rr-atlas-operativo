@@ -31,16 +31,17 @@
  * si la petición ni siquiera llegó (error de red). El módulo **no** inventa
  * un objeto vacío.
  *
- * `obtenerIndice()` **todavía no está**: depende de `construirIndice()`
- * (el ítem 73), que es del bloque 3. El módulo no inventa una forma de
- * índice que nadie ha escrito. `obtenerConteos()` sí: se calcula en el
- * momento, sobre lo materializado, y **no** se memoiza.
+ * `obtenerIndice()` (fase 2 · ítem 73) se calcula **en el momento**, sobre lo
+ * materializado: **no** se memoiza (lo que se memoiza es el fichero
+ * descargado). `obtenerConteos()` también se calcula en el momento.
  */
 
 import { componerBase, ARCHIVOS_BASE } from '../data/base/componer.mjs';
 import { createRRGraph } from '../data/rr-tree.mjs';
+import { PENDIENTES } from '../data/pendientes.mjs';
 import { crearStore } from './store.mjs';
 import { conteos } from './conteos.mjs';
+import { construirIndice } from './indice.mjs';
 import { registrar, nivelParaEstado } from './diagnostico.mjs';
 
 /** Las rutas de los tres ficheros que se bajan. */
@@ -269,6 +270,71 @@ export function cargarSemilla(archivo) {
 export function estadoDeCarga(clave) {
   const guardada = resolverClave(clave);
   return estados.get(guardada) ?? ESTADOS_CARGA.NO_CARGADA;
+}
+
+/**
+ * **Olvida** una carga: borra la memo, el estado y el error guardado.
+ *
+ * Es lo que hace el botón **«Reintentar»** de la caja de resultados
+ * (§4.2, punto 5): sin esto, «Reintentar» devolvería la **misma** promesa
+ * colgada y no volvería a pedir nada. Así el cuelgue y el fallo toman el
+ * mismo camino.
+ *
+ * @param {string} clave 'base', 'catalogo' o 'avisos'
+ * @returns {boolean} si había algo que olvidar
+ */
+export function olvidar(clave) {
+  const guardada = resolverClave(clave);
+  const existed = memos.has(guardada) || estados.has(guardada);
+  memos.delete(guardada);
+  estados.delete(guardada);
+  errores.delete(guardada);
+  return existed;
+}
+
+/**
+ * El índice de la empresa (fase 2 · ítem 73), **derivado**: se calcula en
+ * el momento sobre lo materializado (base + cambios locales) y **no** se
+ * memoriza (lo que se memoriza es el fichero descargado, ítem 90).
+ *
+ * El índice tiene **dos fuentes**: la base (5 ficheros) y el catálogo de
+ * diagramas (1 fichero). El fallo es **por fuente**, no todo o nada: si una
+ * se cae, el índice se arma con la otra y la pantalla lo dice («Se cargó 1
+ * de 2 fuentes del índice. Falta el catálogo de diagramas.»).
+ *
+ * @returns {Promise<{ indice: object, fuentes: Array<{clave: string, nombre: string, estado: string, error: Error|null }> }>}
+ */
+export async function obtenerIndice() {
+  const [base, catalogo] = await Promise.allSettled([cargarBase(), cargarCatalogo()]);
+  const fuentes = [
+    {
+      clave: 'base',
+      nombre: 'la base',
+      estado: base.status === 'fulfilled' ? ESTADOS_CARGA.CARGADA : ESTADOS_CARGA.FALLIDA,
+      error: base.status === 'rejected' ? base.reason : null,
+    },
+    {
+      clave: 'catalogo',
+      nombre: 'el catálogo de diagramas',
+      estado: catalogo.status === 'fulfilled' ? ESTADOS_CARGA.CARGADA : ESTADOS_CARGA.FALLIDA,
+      error: catalogo.status === 'rejected' ? catalogo.reason : null,
+    },
+  ];
+
+  const materializado = store ? store.estado().entidades : (base.status === 'fulfilled' ? base.value : null);
+  const indice = construirIndice({
+    mapa: createRRGraph(),
+    base: materializado,
+    catalogo: catalogo.status === 'fulfilled' ? catalogo.value : null,
+    huecos: PENDIENTES,
+  });
+
+  for (const fuente of fuentes) {
+    if (fuente.estado === ESTADOS_CARGA.CARGADA) continue;
+    registrar('indice', `no se pudo cargar ${fuente.nombre}`, { fuente: fuente.clave }, 'aviso');
+  }
+
+  return { indice, fuentes };
 }
 
 /** El error de la última carga fallida de una clave (si lo hay). */

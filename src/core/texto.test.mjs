@@ -175,3 +175,13 @@ test('el valor conserva su punto final tal cual', () => {
   const { fuente } = separarNotas('Fuente: documento.md.');
   assert.equal(fuente, 'documento.md.');
 });
+
+test('cuántos marcadores hay en un texto (los que se tapan al pintar)', async () => {
+  const { contarMarcadores } = await import('./texto.mjs');
+  assert.equal(contarMarcadores(''), 0);
+  assert.equal(contarMarcadores('nada que tapar'), 0);
+  assert.equal(contarMarcadores('un CLIENTE_A y otro CLIENTE_A'), 2);
+  assert.equal(contarMarcadores('CLIENTE_A y PERSONA_1'), 2);
+  // Los marcadores se cuentan como **palabras enteras**.
+  assert.equal(contarMarcadores('CLIENTE_AA'), 0);
+});

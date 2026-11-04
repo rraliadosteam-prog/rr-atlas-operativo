@@ -69,24 +69,29 @@ function colorDe(id) {
  * · Si el carril falta, se dice «sin carril» (no se inventa de qué carril).
  * · Si la nota falta, la nota queda vacía y la banda la oculta.
  * · Si el nombre falta, el nombre queda vacío: **no se inventa texto**.
+ * · El nombre sale **neutralizado** (ítem 23): los marcadores de las
+ *   semillas (`[CIFRA]`, `CLIENTE_A`…) se tapan **al pintar**, no en los
+ *   datos. El neutralizador lo pasa la vista (`neutralizar`), que lo carga
+ *   con `await import()` (ningún módulo nuevo en la primera pintura).
  * · Si el modo paso está apagado o no hay paso abierto, la banda no se
  *   muestra (es el interruptor para apagar, P1.11).
  *
  * @param {{indice?:number,total?:number,nombre?:string,carril?:string,nota?:string}|null} paso
- * @param {{modoPaso?:boolean}} opciones
+ * @param {{modoPaso?:boolean,neutralizar?:((texto: string) => {texto: string})|null}} opciones
  * @returns {{visible:boolean,posicion:string,nombre:string,carril:string,sinCarril:boolean,nota:string,conNota:boolean}}
  */
-export function contenidoBanda(paso, { modoPaso = true } = {}) {
+export function contenidoBanda(paso, { modoPaso = true, neutralizar = null } = {}) {
   const vacio = { visible: false, posicion: '', nombre: '', carril: '', sinCarril: true, nota: '', conNota: false };
   if (!paso || !paso.total || !modoPaso) return vacio;
   const indice = Number.isFinite(paso.indice) ? paso.indice : 0;
   const total = Number.isFinite(paso.total) ? paso.total : 0;
   const carril = paso.carril || '';
   const nota = paso.nota || '';
+  const nombre = paso.nombre || '';
   return {
     visible: true,
     posicion: `Paso ${indice + 1} de ${total}`,
-    nombre: paso.nombre || '',
+    nombre: neutralizar ? neutralizar(nombre).texto : nombre,
     carril: carril || 'sin carril',
     sinCarril: !carril,
     nota,
@@ -94,7 +99,31 @@ export function contenidoBanda(paso, { modoPaso = true } = {}) {
   };
 }
 
-export function createBpmnView({ root, shell, notify, onAjustes }) {
+/**
+ * El texto de ayuda del diagrama (fase 2 · ítem 27, pendiente (c)).
+ *
+ * Con la banda **visible**, el texto **no repite** el nombre del paso: ese
+ * nombre ya está en la banda (`data-bpmn-banda-nombre`). Con la banda
+ * **oculta**, sale el texto de hoy (área · paso N de M · nombre · carril).
+ *
+ * La condición es **la banda oculta**, no el modo de encuadre: la banda se
+ * esconde cuando no hay proceso abierto, cuando la preferencia «modo paso»
+ * está apagada o con `?atlas=seguro`; abrir el diagrama en «ver el todo» no
+ * la esconde (C30).
+ *
+ * @param {{bandaVisible?:boolean, area?:string, paso?:object|null, carril?:string}} [opciones]
+ * @returns {string}
+ */
+export function textoDeAyuda({ bandaVisible = true, area = '', paso = null, carril = '' } = {}) {
+  if (bandaVisible) return 'Acercar, alejar, encuadrar y ver el paso siguiente.';
+  if (!paso || !paso.total) return 'Elige un proceso del catálogo para verlo en el lienzo.';
+  const partes = [`${area} · paso ${paso.indice + 1} de ${paso.total} · ${paso.nombre}`];
+  const carrilTexto = String(carril ?? '').trim();
+  if (carrilTexto) partes.push(carrilTexto);
+  return partes.join(' · ');
+}
+
+export function createBpmnView({ root, shell, notify, onAjustes, alContarMarcadores }) {
   const lista = $('[data-bpmn-catalog]', root);
   const lienzo = $('[data-bpmn-canvas]', root);
   const vacio = $('[data-bpmn-empty]', root);
@@ -150,6 +179,14 @@ export function createBpmnView({ root, shell, notify, onAjustes }) {
   let actual = null;
   let workspace = null;
   let editando = false;
+  /** Los conteos del panel (fase 2 · ítem 27): los calcula `conteos()`. */
+  let conteosPanel = null;
+  /**
+   * El último modo de encuadre aplicado (fase 2 · ítem 27, pendiente (d)):
+   * al girar el celular hay que recalcular el modo paso/todo, pero **solo**
+   * si de verdad cambió.
+   */
+  let modoAplicado = null;
   let xmlActual = '';
   let origen = 'semilla';
   let seleccion = null;
@@ -215,6 +252,22 @@ export function createBpmnView({ root, shell, notify, onAjustes }) {
     const procesos = await cargarCatalogo();
     catalogo = procesos;
     return catalogo;
+  }
+
+  /**
+   * Los conteos del panel (fase 2 · ítem 27): los calcula `conteos()` a
+   * través del módulo de fuentes. **Ningún número del panel está escrito a
+   * mano.**
+   */
+  async function pedirConteosPanel() {
+    if (conteosPanel) return conteosPanel;
+    try {
+      const { obtenerConteos } = await import('../core/fuentes.mjs');
+      conteosPanel = obtenerConteos();
+    } catch {
+      conteosPanel = null;
+    }
+    return conteosPanel;
   }
 
   function pintarCatalogo() {
@@ -366,12 +419,12 @@ export function createBpmnView({ root, shell, notify, onAjustes }) {
    */
   function pintarBanda(paso) {
     if (!banda) return;
-    const contenido = contenidoBanda(paso, { modoPaso: modoPasoVigente() });
+    const contenido = contenidoBanda(paso, { modoPaso: modoPasoVigente(), neutralizar });
     banda.hidden = !contenido.visible;
     root.classList.toggle('is-banda', contenido.visible);
     if (!contenido.visible) return;
     if (bandaPosicion) bandaPosicion.textContent = contenido.posicion;
-    if (bandaNombre) bandaNombre.textContent = contenido.nombre;
+    if (bandaNombre) bandaNombre.textContent = nombreNeutralizado(contenido.nombre);
     if (bandaCarril) {
       bandaCarril.textContent = contenido.carril;
       bandaCarril.classList.toggle('is-vacio', contenido.sinCarril);
@@ -422,9 +475,14 @@ export function createBpmnView({ root, shell, notify, onAjustes }) {
     // diagrama a la vez) el lienzo es pequeño y se **fuerza** el encuadre
     // para que quepa el proceso entero.
     const paso = workspace.fit?.({ modo: modoDeApertura(), forzar: !completo });
+    modoAplicado = modoDeApertura();
     if (paso?.total) {
-      estado.textContent = `${actual.area} · paso ${paso.indice + 1} de ${paso.total} · ${paso.nombre}`;
-      if (paso.carril) estado.textContent += ` · ${paso.carril}`;
+      estado.textContent = textoDeAyuda({
+        bandaVisible: banda ? !banda.hidden : false,
+        area: actual.area,
+        paso,
+        carril: paso.carril,
+      });
     }
     refrescarLectura();
   }
@@ -542,6 +600,10 @@ export function createBpmnView({ root, shell, notify, onAjustes }) {
   // estado y nota; con su fuente y su corte). Nunca cifras ni datos personales.
   function pintarInicio() {
     if (!inicioSplit) return;
+    // Los conteos del panel **salen de `conteos()`** (fase 2 · ítem 27): no
+    // hay ningún número escrito a mano.
+    const huecos = Number.isFinite(conteosPanel?.pendientes?.huecos) ? conteosPanel.pendientes.huecos : PENDIENTES.length;
+    const clientes = Number.isFinite(conteosPanel?.base?.clientes) ? conteosPanel.base.clientes : CLIENTES.length;
     const tarjeta = (item) => {
       const estado = ESTADOS_INICIO[item.estado] ?? { label: item.estado ?? 'Sin estado', tone: 'info' };
       return `<article class="bpmn-tarjeta" title="Fuente: ${esc(item.fuente)} · corte ${esc(item.corte)}">`
@@ -552,13 +614,13 @@ export function createBpmnView({ root, shell, notify, onAjustes }) {
         + '</article>';
     };
     inicioSplit.innerHTML = [
-      '<section class="bpmn-inicio__grupo"><h3>Clientes</h3><div class="bpmn-inicio__tarjetas">',
+      `<section class="bpmn-inicio__grupo"><h3>Clientes<span>${clientes}</span></h3><div class="bpmn-inicio__tarjetas">`,
       CLIENTES.map(tarjeta).join(''),
       '</div></section>',
-      '<section class="bpmn-inicio__grupo"><h3>Servicios</h3><div class="bpmn-inicio__tarjetas">',
+      `<section class="bpmn-inicio__grupo"><h3>Servicios<span>${SERVICIOS.length}</span></h3><div class="bpmn-inicio__tarjetas">`,
       SERVICIOS.map(tarjeta).join(''),
       '</div></section>',
-      '<section class="bpmn-inicio__grupo"><h3>Sin confirmar</h3><ul class="bpmn-inicio__pendientes">',
+      `<section class="bpmn-inicio__grupo"><h3>Lo que falta confirmar<span>${huecos}</span></h3><ul class="bpmn-inicio__pendientes">`,
       PENDIENTES.map((pendiente) => `<li title="${esc(pendiente.detalle)}">${esc(lineaPendiente(pendiente))}</li>`).join(''),
       '</ul></section>',
       '<p class="bpmn-inicio__nota">Los estados salen del inventario de RR; lo que no está confirmado aparece como «Sin confirmar». Sin cifras ni datos de personas.</p>',
@@ -672,11 +734,33 @@ export function createBpmnView({ root, shell, notify, onAjustes }) {
    * pintura** del mapa.
    */
   let separadorDeNotas = null;
+  /** El neutralizador de marcadores (ítem 23), del mismo módulo. */
+  let neutralizador = null;
+  /**
+   * Carga el módulo de texto (la regla de «Fuente:»/«Corte:» y el
+   * neutralizador de marcadores). Se carga con `await import()`: **ningún
+   * módulo nuevo en el camino de la primera pintura** (§4.2).
+   */
+  async function cargarTexto() {
+    if (separadorDeNotas && neutralizador) return;
+    const modulo = await import('../core/texto.mjs');
+    separadorDeNotas = modulo.separarNotas;
+    neutralizador = modulo.neutralizar;
+  }
   async function separarNotas(texto) {
-    if (!separadorDeNotas) {
-      ({ separarNotas: separadorDeNotas } = await import('../core/texto.mjs'));
-    }
+    if (!separadorDeNotas) await cargarTexto();
     return separadorDeNotas(texto);
+  }
+
+  /**
+   * El nombre del paso **neutralizado** (ítem 23): los marcadores de las
+   * semillas (`[CIFRA]`, `CLIENTE_A`…) se tapan **al pintar**, no en los
+   * datos.
+   */
+  function nombreNeutralizado(nombre) {
+    const texto = String(nombre ?? '');
+    if (!neutralizador) return texto;
+    return neutralizador(texto).texto;
   }
 
   async function mostrarElemento(elemento) {
@@ -765,6 +849,16 @@ export function createBpmnView({ root, shell, notify, onAjustes }) {
         origen = 'sesion';
       }
       xmlActual = contenido;
+      // Los marcadores neutralizados de este diagrama se cuentan aparte: no
+      // suman a los 21 «sin confirmar» (fase 2 · ítem 28).
+      if (typeof alContarMarcadores === 'function') {
+        try {
+          const { contarMarcadores } = await import('../core/texto.mjs');
+          alContarMarcadores(proceso.id, contarMarcadores(contenido));
+        } catch {
+          /* si no se puede contar, no se cuenta: no se inventa */
+        }
+      }
       const motor = await crearWorkspace();
       const reporte = await motor.open(xmlActual, {
         fileName: proceso.archivo,
@@ -777,7 +871,12 @@ export function createBpmnView({ root, shell, notify, onAjustes }) {
       pintarInforme(reporte);
       pintarInsignia();
       if (reporte?.step) {
-        estado.textContent = `${proceso.area} · paso ${reporte.step.indice + 1} de ${reporte.step.total} · ${reporte.step.nombre}`;
+        estado.textContent = textoDeAyuda({
+          bandaVisible: banda ? !banda.hidden : false,
+          area: proceso.area,
+          paso: reporte.step,
+          carril: reporte.step.carril,
+        });
       }
       // La banda de lectura aparece aquí (o se apaga): cuando aparece, el
       // lienzo se queda más corto. El encuadre va **después**, para que el
@@ -811,8 +910,12 @@ export function createBpmnView({ root, shell, notify, onAjustes }) {
     const destino = (Number(descriptor?.indice) || 0) + delta;
     const paso = workspace.irAPaso?.(destino) || workspace.step(delta);
     if (!paso) return;
-    estado.textContent = `${actual.area} · paso ${paso.indice + 1} de ${paso.total} · ${paso.nombre}`;
-    if (paso.carril) estado.textContent += ` · ${paso.carril}`;
+    estado.textContent = textoDeAyuda({
+      bandaVisible: banda ? !banda.hidden : false,
+      area: actual.area,
+      paso,
+      carril: paso.carril,
+    });
     refrescarLectura();
   }
 
@@ -1054,6 +1157,29 @@ export function createBpmnView({ root, shell, notify, onAjustes }) {
     if (dividido && panelActivo === 'esquema') pintarEsquema();
   };
 
+  /**
+   * Recalcula el modo paso/todo al cambiar de ancho (fase 2 · ítem 27,
+   * pendiente (d)).
+   *
+   * · A `'paso'` → conserva el paso actual.
+   * · A `'todo'` → vuelve al paso 1.
+   * · **La preferencia manda**: `modoDeApertura()` ya consulta
+   *   `modoPasoVigente()`, así que girar el celular no vuelve a encender un
+   *   modo que la persona apagó (ni en `?atlas=seguro`).
+   * · **No** se reencuadra en modo **editar**, ni si no hay diagrama
+   *   abierto, ni en la vista partida.
+   */
+  function recalcularModo() {
+    if (!workspace || !actual) return;
+    if (editando) return;
+    if (!completo) return;
+    const modo = modoDeApertura();
+    if (modo === modoAplicado) return;
+    modoAplicado = modo;
+    workspace.fit?.({ modo, forzar: !completo });
+    refrescarLectura();
+  }
+
   // El visor del segundo diagrama no se redimensiona solo: al cambiar el
   // tamaño de la ventana hay que volver a encajarlo.
   let temporizadorResize = 0;
@@ -1062,6 +1188,9 @@ export function createBpmnView({ root, shell, notify, onAjustes }) {
     temporizadorResize = window.setTimeout(() => {
       if (dividido) secundario?.fit?.({ completo: true, forzar: true });
       pintarZoom();
+      // El modo paso/todo se recalcula **después** de pintar el zoom
+      // (fase 2 · ítem 27, pendiente (d)).
+      recalcularModo();
     }, 250);
   });
 
@@ -1126,6 +1255,10 @@ export function createBpmnView({ root, shell, notify, onAjustes }) {
     visible = true;
     if (shell) shell.hidden = true;
     document.body.classList.add('is-bpmn-view');
+    // El neutralizador de marcadores (ítem 23) se carga **antes** de pintar
+    // la banda: el nombre del paso sale tapado desde el primer momento
+    // (fase 2 · ítem 27), sin depender de que alguien pulse un elemento.
+    await cargarTexto();
     // Abrir un BPMN = diagrama a pantalla completa; el catálogo es la vista
     // partida (se vuelve con «☰ Procesos» o con el botón ⛶).
     aplicarCompleto(Boolean(procesoId));
@@ -1139,6 +1272,9 @@ export function createBpmnView({ root, shell, notify, onAjustes }) {
       }
     }
     pintarCatalogo();
+    // Los conteos del panel salen de `conteos()` (fase 2 · ítem 27).
+    await pedirConteosPanel();
+    if (panelActivo === 'inicio') pintarInicio();
     if (procesoId) await abrir(procesoId, { editable: editando });
     else {
       titulo.textContent = 'Catálogo BPMN';
@@ -1177,6 +1313,7 @@ export function createBpmnView({ root, shell, notify, onAjustes }) {
     refrescarLectura();
     if (modoPasoVigente() || !workspace || !actual) return;
     workspace.fit?.({ modo: 'todo', forzar: !completo });
+    modoAplicado = 'todo';
     estado.textContent = `${actual.area} · ver el todo`;
     refrescarLectura();
   });

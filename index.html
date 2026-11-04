@@ -26,9 +26,26 @@
         <span><strong>RR ALIADOS</strong><small>Atlas operativo</small></span>
       </a>
       <div class="searchbar" role="search">
-        <label class="sr-only" for="node-search">Buscar en el Atlas</label>
-        <input id="node-search" data-search-input type="search" placeholder="Buscar procesos, bots o proyectos" autocomplete="off">
+        <label class="sr-only" for="node-search">Buscar en toda la empresa</label>
+        <input id="node-search" data-search-input type="search" placeholder="Buscar en toda la empresa" autocomplete="off">
         <button class="icon-button" data-action="search" type="button" aria-label="Buscar">⌕</button>
+        <!-- Fase 2 · ítem 75 · la búsqueda global. La caja de resultados es
+             una `region` con `aria-live` (no un `listbox`: lo que hay aquí son
+             `<button>`, y la flecha abajo no los recorre). El teclado es el
+             nativo del botón: Tab, Enter y Espacio. -->
+        <div class="searchbar__resultados" data-buscar-resultados hidden
+             role="region" aria-live="polite"
+             aria-label="Resultados de la búsqueda en toda la empresa">
+          <section class="searchbar__grupo" data-buscar-grupo="mapa">
+            <h3 class="searchbar__grupo-titulo">En el mapa</h3>
+            <ul class="searchbar__lista"></ul>
+          </section>
+          <section class="searchbar__grupo" data-buscar-grupo="empresa">
+            <h3 class="searchbar__grupo-titulo">En toda la empresa</h3>
+            <p class="searchbar__estado" data-buscar-estado></p>
+            <ul class="searchbar__lista"></ul>
+          </section>
+        </div>
       </div>
       <div class="top-actions">
         <!-- "Volver al hub RR" queda oculto hasta que exista la URL real del hub (decisión de Rosas). -->
@@ -60,19 +77,21 @@
           <div class="rail-content">
             <div class="rail-heading"><span class="eyebrow">Mapa vivo</span><h1>Procesos RR</h1></div>
         <p class="rail-copy">Una vista de arriba hacia abajo: líneas, etapas, procesos y los equipos que los hacen posibles.</p>
-        <div class="legend" aria-label="Leyenda de estados BPMN y tipos">
-          <span><i class="dot dot-ok"></i>BPMN válido</span>
-          <span><i class="dot dot-warn"></i>Borrador / deuda</span>
-          <span><i class="dot dot-off"></i>No existe / texto</span>
+        <div class="legend" aria-label="Leyenda de estados de los diagramas y tipos">
+          <span><i class="dot dot-ok"></i>Diagrama válido</span>
+          <span><i class="dot dot-warn"></i>Diagrama en borrador</span>
+          <span><i class="dot dot-warn"></i>Diagrama con deuda pendiente</span>
+          <span><i class="dot dot-off"></i>Solo texto (sin diagrama)</span>
+          <span><i class="dot dot-off"></i>No hay diagrama</span>
           <span><i class="legend-line legend-hierarchy"></i>Jerarquía</span>
-          <span><i class="legend-line legend-cross"></i>Enlace cross</span>
+          <span><i class="legend-line legend-cross"></i>enlaces cruzados</span>
         </div>
-        <div class="rail-stats"><strong data-node-count>0</strong><span>nodos visibles</span><strong data-process-count>49</strong><span>procesos inventariados</span></div>
+        <div class="rail-stats"><strong data-node-count>—</strong><span>cuadros en el mapa</span><strong data-process-count>—</strong><span>procesos registrados en el mapa</span></div>
         <div class="rail-actions">
           <button class="button button-outline" data-action="fit" type="button">⌗ Encuadrar mapa</button>
           <button class="button button-outline" data-action="focus-branch" type="button">◎ Enfocar rama</button>
           <button class="button button-outline" data-action="order" type="button">↕ Ordenar árbol</button>
-          <button class="button button-outline" data-action="toggle-cross" type="button" aria-pressed="false">◇ Mostrar cross</button>
+          <button class="button button-outline" data-action="toggle-cross" type="button" aria-pressed="false">◇ Mostrar enlaces cruzados</button>
           <a class="button button-outline" data-bpmn-link-rail href="#/bpmn">◇ Procesos BPMN</a>
         <button class="button button-outline" data-action="restore" type="button">↺ Restaurar original</button>
           <button class="button button-outline" data-action="export" type="button">↓ Exportar JSON</button>
@@ -83,7 +102,7 @@
           <span class="eyebrow">Filtros</span>
           <label>Línea <select data-filter="line"><option value="all">Todas</option></select></label>
           <label>Etapa <select data-filter="stage"><option value="all">Todas</option><option value="captacion">Captación</option><option value="venta">Venta</option><option value="entrega">Entrega</option><option value="cobro">Cobro</option><option value="soporte">Soporte</option></select></label>
-          <label>BPMN <select data-filter="bpmn"><option value="all">Todos</option><option value="valido">Válido</option><option value="borrador">Borrador</option><option value="deuda">Con deuda</option><option value="texto">Solo texto</option><option value="no-existe">No existe</option><option value="pausa">En pausa</option></select></label>
+          <label>Diagrama <select data-filter="bpmn"><option value="all">Todos</option><option value="valido">Diagrama válido</option><option value="borrador">Diagrama en borrador</option><option value="deuda">Diagrama con deuda pendiente</option><option value="texto">Solo texto (sin diagrama)</option><option value="no-existe">No hay diagrama</option><option value="pausa">En pausa</option></select></label>
           <label>Tipo <select data-filter="type"><option value="all">Todos</option><option value="root">Raíz</option><option value="line">Línea</option><option value="stage">Etapa</option><option value="process">Proceso</option><option value="bot">Bot</option><option value="project">Proyecto</option><option value="client">Cliente genérico</option><option value="note">Nota</option></select></label>
         </div>
         <p class="save-state" data-save-status role="status">Cambios guardados localmente</p>
@@ -244,7 +263,7 @@
             <div class="bpmn-split__tabs" role="tablist" aria-label="Qué se ve al lado del diagrama">
               <button class="bpmn-split__tab" type="button" role="tab" data-bpmn-panel="diagrama" aria-selected="true" id="bpmn-tab-diagrama" aria-controls="bpmn-panel-diagrama">Otro diagrama</button>
               <button class="bpmn-split__tab" type="button" role="tab" data-bpmn-panel="esquema" aria-selected="false" id="bpmn-tab-esquema" aria-controls="bpmn-panel-esquema">Esquema</button>
-              <button class="bpmn-split__tab" type="button" role="tab" data-bpmn-panel="inicio" aria-selected="false" id="bpmn-tab-inicio" aria-controls="bpmn-panel-inicio">Inicio</button>
+              <button class="bpmn-split__tab" type="button" role="tab" data-bpmn-panel="inicio" aria-selected="false" id="bpmn-tab-inicio" aria-controls="bpmn-panel-inicio">Clientes y servicios</button>
             </div>
             <button class="icon-button" type="button" data-bpmn-accion="cerrar-split" aria-label="Cerrar el panel dividido">×</button>
           </div>
@@ -302,9 +321,24 @@
         </div>
       </header>
       <div class="datos-view__body">
+        <!-- Fase 2 · ítem 75 · el panel «Todo lo que hay»: las 293 fichas de
+             la empresa, agrupadas por tipo. Los números los rellena el
+             código (nada de inventario escrito a mano). El marcado es el
+             que escribe la especificación: `<section class="indice"
+             data-indice-panel aria-label="Todo lo que hay">` con su cabecera
+             y su lista de grupos. -->
+        <section class="indice datos-panel datos-panel--ancho" data-indice-panel aria-label="Todo lo que hay">
+          <header class="indice__cabecera">
+            <h2 class="datos-panel__titulo">Todo lo que hay</h2>
+            <p class="indice__cifra" data-indice-cifra>—</p>
+            <p class="indice__nota" data-indice-nota></p>
+          </header>
+          <ul class="indice__grupos" data-indice-grupos></ul>
+        </section>
         <section class="datos-panel" aria-label="Resumen del modelo">
           <h2 class="datos-panel__titulo">Qué hay en el Atlas</h2>
           <ul class="datos__rejilla" data-datos-resumen></ul>
+          <p class="datos__intro" data-datos-explicacion></p>
         </section>
         <section class="datos-panel" aria-label="Cambios locales">
           <h2 class="datos-panel__titulo">Cambios locales</h2>
@@ -332,6 +366,10 @@
         <section class="datos-panel datos-panel--ancho" aria-label="Lo que falta confirmar">
           <h2 class="datos-panel__titulo">Lo que falta confirmar</h2>
           <div data-datos-pendientes></div>
+        </section>
+        <section class="datos-panel datos-panel--ancho" aria-label="Sin documentar">
+          <h2 class="datos-panel__titulo">Sin documentar</h2>
+          <div data-datos-sin-documentar></div>
         </section>
       </div>
     </section>

@@ -87,10 +87,140 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, [tabindex]:fo
 .brand strong, .brand small { display: block; }
 .brand strong { font: 800 17px/1 var(--font-display); letter-spacing: .06em; }
 .brand small { margin-top: 3px; color: var(--crema-66); font-size: 11px; }
-.searchbar { flex: 1; max-width: 620px; margin-inline: auto; display: flex; align-items: center; border: 1px solid var(--crema-23); border-radius: 12px; background: var(--crema-09); transition: border-color .2s, background .2s, transform .2s; }
+.searchbar { flex: 1; max-width: 620px; margin-inline: auto; display: flex; align-items: center; border: 1px solid var(--crema-23); border-radius: 12px; background: var(--crema-09); transition: border-color .2s, background .2s, transform .2s; position: relative; }
 .searchbar:focus-within { border-color: var(--mustard); background: var(--crema-15); transform: translateY(-1px); }
 .searchbar input { flex: 1; min-width: 0; min-height: 46px; padding: 0 14px; border: 0; outline: 0; background: transparent; color: var(--cream); }
 .searchbar input::placeholder { color: var(--crema-58); }
+
+/* ── Fase 2 · ítem 75 · la caja de resultados de la búsqueda global ───────
+   La caja es una `region` con `aria-live` (no un `listbox`): lo que hay
+   dentro son `<button>`, y la navegación es la nativa del botón (Tab,
+   Enter, Espacio). Los botones miden 44 px para que se puedan tocar. */
+
+.searchbar__resultados {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  right: 0;
+  z-index: 40;
+  max-height: min(60vh, 460px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: var(--space-3);
+  border: 1px solid var(--crema-23);
+  border-radius: 12px;
+  background: var(--ink);
+  color: var(--cream);
+  box-shadow: var(--shadow);
+}
+
+.searchbar__resultados[hidden] { display: none; }
+
+.searchbar__grupo { display: block; }
+
+.searchbar__grupo + .searchbar__grupo {
+  margin-top: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--crema-13);
+}
+
+.searchbar__grupo-titulo {
+  margin: 0 0 var(--space-2);
+  font-family: var(--font-display);
+  font-size: .82rem;
+  letter-spacing: -.01em;
+  color: var(--mustard);
+}
+
+.searchbar__lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-1);
+}
+
+.searchbar__resultado { display: grid; gap: var(--space-1); }
+
+.searchbar__titulo {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid var(--crema-18);
+  border-radius: 9px;
+  background: var(--crema-09);
+  color: var(--cream);
+  font: inherit;
+  text-align: left;
+}
+
+button.searchbar__titulo { cursor: pointer; }
+
+button.searchbar__titulo:hover,
+button.searchbar__titulo:focus-visible {
+  border-color: var(--mustard);
+  background: var(--crema-15);
+}
+
+/* Un resultado **sin ruta** no es interactivo: se ve, no se puede pulsar. */
+span.searchbar__titulo {
+  border-color: transparent;
+  background: transparent;
+  padding-inline: 0;
+}
+
+.searchbar__formas {
+  list-style: none;
+  margin: 0;
+  padding: 0 0 0 var(--space-3);
+  display: grid;
+  gap: var(--space-1);
+  border-left: 2px solid var(--crema-13);
+}
+
+.searchbar__forma {
+  display: grid;
+  gap: 2px;
+  padding: 6px 0;
+  font-size: .78rem;
+  color: var(--crema-75);
+}
+
+.searchbar__forma-nombre { color: var(--cream); font-weight: 600; }
+
+.searchbar__forma-tipo {
+  font-size: .66rem;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: var(--crema-58);
+}
+
+.searchbar__forma-enlace { color: var(--mustard); font-size: .75rem; }
+
+.searchbar__estado {
+  margin: 0 0 var(--space-2);
+  display: grid;
+  gap: var(--space-1);
+  font-size: .8rem;
+  color: var(--crema-75);
+}
+
+.searchbar__estado-titulo {
+  display: block;
+  font-family: var(--font-display);
+  font-size: .85rem;
+  color: var(--cream);
+}
+
+.searchbar__estado-detalle { display: block; color: var(--crema-58); }
+
+.searchbar__reintentar { justify-self: start; min-height: 44px; }
+
+@media (max-width: 760px) {
+  .searchbar__resultados { max-height: 50vh; padding: var(--space-2); }
+  .searchbar__titulo { min-height: 44px; }
+}
 .icon-button { min-width: 44px; min-height: 44px; border: 0; border-radius: 10px; display: grid; place-items: center; background: transparent; color: inherit; font-size: 20px; transition: background .2s, color .2s, transform .2s; }
 .icon-button:hover { background: var(--crema-13); transform: scale(1.04); }
 .icon-button.danger:hover { color: var(--fuchsia); background: var(--fucsia-10); }

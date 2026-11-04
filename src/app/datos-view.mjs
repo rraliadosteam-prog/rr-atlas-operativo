@@ -65,6 +65,134 @@ export function describirDiff(cambios = []) {
   }));
 }
 
+/**
+ * Los quince números del Atlas, con su nombre en llano.
+ *
+ * Los números **no** se escriben aquí: los calcula `conteos()` (ítem 21) y
+ * aquí solo está **cómo se llama a cada uno**. El orden es el de la
+ * pantalla.
+ */
+export const NUMEROS_DEL_ATLAS = Object.freeze([
+  ['mapa', 'nodos', 'cuadros del mapa'],
+  ['mapa', 'procesos', 'procesos del mapa'],
+  ['base', 'areas', 'áreas'],
+  ['base', 'lineas', 'líneas de negocio'],
+  ['base', 'clientes', 'clientes'],
+  ['base', 'roles', 'roles'],
+  ['base', 'personas', 'personas'],
+  ['base', 'proyectos', 'proyectos'],
+  ['base', 'sistemas', 'sistemas'],
+  ['base', 'procesos', 'procesos de la base'],
+  ['catalogo', 'diagramas', 'diagramas'],
+  ['pendientes', 'huecos', 'puntos por confirmar'],
+  ['carriles', 'nombresCarril', 'nombres de carril'],
+  ['carriles', 'carrilesSinRol', 'columnas del diagrama sin un responsable con nombre'],
+  ['carriles', 'anotacionesLectura', 'bloques con un tema dentro del diagrama'],
+]);
+
+/**
+ * Los quince números, listos para pintar: cada uno con su valor (o `null`,
+ * que es «no se sabe», **nunca** 0) y, si su grupo está degradado, el
+ * motivo.
+ *
+ * @param {object} conteos el resultado de `conteos()`
+ * @returns {Array<{clave: string, grupo: string, titulo: string, valor: number|null, estado: string|null}>}
+ */
+export function resumenNumeros(conteos = {}) {
+  return NUMEROS_DEL_ATLAS.map(([grupo, clave, titulo]) => {
+    const bloque = conteos[grupo] ?? {};
+    return {
+      grupo,
+      clave: `${grupo}.${clave}`,
+      titulo,
+      valor: typeof bloque[clave] === 'number' ? bloque[clave] : null,
+      estado: bloque.estado ?? null,
+      faltante: bloque.faltante ?? null,
+    };
+  });
+}
+
+/**
+ * Los nombres de carril de la base, con el proceso que los nombra.
+ *
+ * Un nombre **no** tiene fecha propia: muestra el `corte` del proceso que
+ * lo nombra (la más reciente, si aparece en varios). **No se inventa
+ * ninguna fecha de revisión.**
+ *
+ * @param {Array<object>} procesos
+ * @returns {Array<{nombre: string, total: number, fuente: string, corte: string, proceso: string, ruta: string|null}>}
+ */
+export function resumirCarriles(procesos = [], { prefijoAnotacion = 'Equipo RR · ' } = {}) {
+  const porNombre = new Map();
+  for (const proceso of procesos) {
+    const lista = Array.isArray(proceso?.carrilPendientes) ? proceso.carrilPendientes : [];
+    for (const nombre of lista) {
+      const texto = String(nombre ?? '').trim();
+      if (!texto) continue;
+      if (!porNombre.has(texto)) porNombre.set(texto, []);
+      porNombre.get(texto).push(proceso);
+    }
+  }
+  return [...porNombre.entries()].map(([nombre, nombradores]) => {
+    const conCorte = [...nombradores].sort((uno, otro) => (
+      String(otro?.corte ?? '').localeCompare(String(uno?.corte ?? ''))
+    ));
+    const primero = conCorte[0] ?? nombradores[0] ?? null;
+    const semilla = String(primero?.semilla ?? '');
+    return {
+      nombre,
+      // El criterio técnico **no** se escribe en pantalla: solo sirve para
+      // separar los dos grupos (columna sin responsable / bloque con un
+      // tema dentro del diagrama).
+      grupo: nombre.startsWith(prefijoAnotacion) ? 'bloque' : 'columna',
+      total: nombradores.length,
+      fuente: String(primero?.fuente ?? ''),
+      corte: String(primero?.corte ?? ''),
+      proceso: String(primero?.id ?? ''),
+      procesoNombre: String(primero?.nombre ?? ''),
+      ruta: semilla ? `#/bpmn/${encodeURIComponent(semilla.replace(/\.bpmn$/, ''))}` : null,
+    };
+  });
+}
+
+/**
+ * Los dos módulos de texto (`src/core/texto.mjs` y
+ * `src/data/nombres-fuente.mjs`) se cargan con `await import()`: **ningún
+ * módulo nuevo en el camino de la primera pintura** (§4.2). La vista Datos
+ * está en ese camino (la carga el shell), así que no puede importarlos de
+ * forma estática.
+ */
+let moduloTexto = null;
+let moduloFuentes = null;
+
+/** Carga (una sola vez) los módulos de texto. */
+export async function cargarModulosDeTexto() {
+  if (moduloTexto && moduloFuentes) return { texto: moduloTexto, fuentes: moduloFuentes };
+  const [texto, fuentes] = await Promise.all([
+    import('../core/texto.mjs'),
+    import('../data/nombres-fuente.mjs'),
+  ]);
+  moduloTexto = texto;
+  moduloFuentes = fuentes;
+  return { texto, fuentes };
+}
+
+/** El texto de la fuente de un registro, con su nombre humano (ítem 95). */
+export function textoDeFuenteHumana(fuente) {
+  const valor = String(fuente ?? '').trim();
+  if (!valor) return 'sin confirmar';
+  if (!moduloFuentes) return valor;
+  return moduloFuentes.nombreDeFuente(valor).nombre || valor;
+}
+
+/** El texto del corte de un registro: «Verificado hasta: 26/09/2026». */
+export function textoDeCorteHumano(corte) {
+  const valor = String(corte ?? '').trim();
+  if (!valor) return 'Verificado hasta: —';
+  if (!moduloTexto) return `Verificado hasta: ${valor}`;
+  return `Verificado hasta: ${moduloTexto.fechaCorta(valor)}`;
+}
+
 /** Fuentes y cortes que aparecen en el Atlas (para auditar de dónde sale todo). */
 export function resumirFuentes(entidades = {}) {
   const mapa = new Map();
@@ -128,9 +256,21 @@ async function pedirBase() {
   return obtenerStore();
 }
 
-export function createDatosView({ root, shell, notify } = {}) {
+export function createDatosView({ root, shell, notify, pedirIndice } = {}) {
   let store = null;
   let cargando = null;
+  /** Los cinco grupos de `conteos()` (los quince números). */
+  let conteos = null;
+  /** La regla de los carriles, en llano (6 + 6). */
+  let reglaCarriles = '';
+  /** La frase que explica por qué 49, 45 y 16 son tres listas distintas. */
+  let explicacion = '';
+  /**
+   * El prefijo que marca un **bloque con un tema dentro del diagrama**
+   * (ítem 21). Vive en el módulo de conteos: aquí solo se usa para separar
+   * los dos grupos de la pantalla (el criterio no se escribe).
+   */
+  let prefijoAnotacion = 'Equipo RR · ';
 
   const resumen = $('[data-datos-resumen]', root);
   const listaDiff = $('[data-datos-diff]', root);
@@ -140,6 +280,8 @@ export function createDatosView({ root, shell, notify } = {}) {
   const historial = $('[data-datos-historial]', root);
   const fuentes = $('[data-datos-fuentes]', root);
   const pendientes = $('[data-datos-pendientes]', root);
+  const sinDocumentar = $('[data-datos-sin-documentar]', root);
+  const explicacionConteos = $('[data-datos-explicacion]', root);
   const version = $('[data-datos-version]', root);
   const entradaArchivo = $('[data-datos-archivo]', root);
 
@@ -150,12 +292,22 @@ export function createDatosView({ root, shell, notify } = {}) {
     if (typeof notify === 'function') notify(mensaje);
   };
 
-  function renderResumen(entidades) {
+  /**
+   * El resumen: los **quince** números, **calculados** (nunca escritos a
+   * mano) y, debajo, la línea que explica por qué 49, 45 y 16 son tres
+   * listas distintas.
+   */
+  function renderResumen() {
     if (!resumen) return;
-    const filas = resumenColecciones(entidades);
-    resumen.innerHTML = filas
-      .map((fila) => `<li class="datos__item"><span class="datos__etiqueta">${esc(fila.titulo)}</span><strong class="datos__cifra">${fila.total}</strong></li>`)
+    const numeros = resumenNumeros(conteos ?? {});
+    resumen.innerHTML = numeros
+      .map((numero) => {
+        const valor = numero.valor === null ? '—' : String(numero.valor);
+        const estado = numero.estado ? ` <span class="datos__estado">${esc(numero.estado)}</span>` : '';
+        return `<li class="datos__item"><span class="datos__etiqueta">${esc(numero.titulo)}</span><strong class="datos__cifra">${valor}</strong>${estado}</li>`;
+      })
       .join('');
+    if (explicacionConteos) explicacionConteos.textContent = explicacion;
   }
 
   function renderDiff(cambios) {
@@ -209,8 +361,13 @@ export function createDatosView({ root, shell, notify } = {}) {
     if (!pendientes) return;
     const grupos = resumirPendientes();
     const total = grupos.reduce((suma, grupo) => suma + grupo.total, 0);
+    const carriles = resumirCarriles(store?.estado()?.entidades?.proceso ?? [], { prefijoAnotacion });
+    // La regla de los 6 + 6 sale de `conteos()`: si todavia no se sabe, **no
+    // se escribe** (un numero que no se sabe nunca es 0 - D5).
+    const regla = reglaCarriles;
     pendientes.innerHTML = [
-      `<p class="datos__intro">${total} punto(s) sin confirmar, con su fuente y su corte. Lo que no tiene fuente escrita queda como «sin confirmar»: no se inventa.</p>`,
+      `<p class="datos__intro">Hay ${total} cosas que RR todavía no ha dicho. El Atlas las enseña en vez de inventarlas: cada una dice de dónde sale y hasta qué fecha se comprobó.</p>`,
+      `<p class="datos-pendientes__cifra"><strong>${total} puntos por confirmar</strong>${regla ? ` · <em>${esc(regla)}</em>` : ''}</p>`,
       ...grupos.map((grupo) => [
         `<section class="datos-pendientes__grupo">`,
         `<h3 class="datos-pendientes__titulo">${esc(grupo.titulo)}<span>${grupo.total}</span></h3>`,
@@ -219,28 +376,119 @@ export function createDatosView({ root, shell, notify } = {}) {
           `<li class="datos__linea">`,
           `<strong>${esc(hueco.titulo)}</strong>`,
           `<span class="datos__detalle">${esc(hueco.detalle)}</span>`,
-          `<span class="datos__fuente">${esc(hueco.fuente)} · corte ${esc(hueco.corte)}</span>`,
+          `<span class="datos__fuente">Fuente: ${esc(textoDeFuenteHumana(hueco.fuente))}</span>`,
+          `<span class="datos__corte">${esc(textoDeCorteHumano(hueco.corte))}</span>`,
+          '<span class="datos__estado">sin confirmar</span>',
           '</li>',
         ].join('')),
         '</ul>',
         '</section>',
       ].join('')),
+      `<section class="datos-pendientes__grupo">`,
+      `<h3 class="datos-pendientes__titulo">Nombres de carril<span>${carriles.length}</span></h3>`,
+      ...[
+        ['columna', 'Columnas del diagrama sin un responsable con nombre'],
+        ['bloque', 'Bloques con un tema dentro del diagrama'],
+      ].map(([grupo, titulo]) => {
+        const lista = carriles.filter((carril) => carril.grupo === grupo);
+        if (!lista.length) return '';
+        return [
+          `<h4 class="datos-pendientes__subtitulo">${esc(titulo)}<span>${lista.length}</span></h4>`,
+          '<ul class="datos__lista">',
+          ...lista.map((carril) => [
+            `<li class="datos__linea">`,
+            `<strong>${esc(carril.nombre)}</strong>`,
+            `<span class="datos__detalle">Lo nombra ${esc(carril.procesoNombre || 'el proceso')}</span>`,
+            `<span class="datos__fuente">Fuente: ${esc(textoDeFuenteHumana(carril.fuente))}</span>`,
+            `<span class="datos__corte">${esc(textoDeCorteHumano(carril.corte))}</span>`,
+            '<span class="datos__estado">sin confirmar</span>',
+            carril.ruta ? `<a class="datos__enlace" href="${esc(carril.ruta)}">Ver el diagrama</a>` : '',
+            '</li>',
+          ].join('')),
+          '</ul>',
+        ].join('');
+      }).join(''),
+      '</section>',
+    ].join('');
+  }
+
+  /**
+   * Lo que **no** tiene documento (decisión 2A del dueño · D18): las 136
+   * fichas (los 120 cuadros del mapa y los 16 diagramas). Van **aparte** de
+   * los 21 «sin confirmar» y, debajo, una línea que lo explica.
+   *
+   * @param {Array<object>} entradas las fichas sin fuente ni corte
+   * @param {(tipo: string) => string} [tituloDeTipo] el vocabulario de los
+   *   grupos (lo tiene el módulo del índice: §11 es la fuente única)
+   */
+  function renderSinDocumentar(entradas = [], tituloDeTipo = (tipo) => tipo) {
+    if (!sinDocumentar) return;
+    if (!entradas.length) {
+      sinDocumentar.innerHTML = '<p class="datos__vacio">Cargando lo que no tiene documento…</p>';
+      return;
+    }
+    const porTipo = new Map();
+    for (const entrada of entradas) {
+      const lista = porTipo.get(entrada.tipo) ?? [];
+      lista.push(entrada);
+      porTipo.set(entrada.tipo, lista);
+    }
+    sinDocumentar.innerHTML = [
+      `<p class="datos__intro"><strong>${entradas.length} fichas</strong> no tienen un documento de RR del que copiarse: los cuadros del mapa y los diagramas.</p>`,
+      ...[...porTipo.entries()].map(([tipo, lista]) => [
+        `<section class="datos-pendientes__grupo">`,
+        `<h3 class="datos-pendientes__titulo">${esc(tituloDeTipo(tipo))}<span>${lista.length}</span></h3>`,
+        '<ul class="datos__lista">',
+        ...lista.map((entrada) => [
+          `<li class="datos__linea">`,
+          `<strong>${esc(entrada.titulo)}</strong>`,
+          entrada.ruta ? `<a class="datos__enlace" href="${esc(entrada.ruta)}">Ver</a>` : '',
+          '</li>',
+        ].join('')),
+        '</ul>',
+        '</section>',
+      ].join('')),
+      '<p class="datos__nota">Esta parte todavía no tiene un documento de RR del que copiarse. No la inventamos.</p>',
     ].join('');
   }
 
   function render() {
     renderPendientes();
+    renderResumen();
     if (!store) {
-      if (resumen) resumen.innerHTML = '<li class="datos__vacio">Cargando la base del Atlas…</li>';
       return;
     }
     const estado = store.estado();
     if (version) version.textContent = `Esquema v${SCHEMA_VERSION}`;
-    renderResumen(estado.entidades);
     renderDiff(estado.diff);
     renderValidacion(store.validar());
     renderHistorial(estado.historial);
     renderFuentes(estado.entidades);
+  }
+
+  /**
+   * Pide los quince números (ítem 21) al módulo que tiene los datos.
+   *
+   * El módulo de fuentes y el de conteos se cargan con `await import()`:
+   * **ningún módulo nuevo en el camino de la primera pintura** (§4.2).
+   */
+  async function pedirConteos() {
+    const [{ obtenerConteos, cargarCatalogo }, { reglaDeCarriles: regla, explicarConteos: explicar, PREFIJO_ANOTACION_LECTURA: prefijo }] = await Promise.all([
+      import('../core/fuentes.mjs'),
+      import('../core/conteos.mjs'),
+    ]);
+    // El catálogo de diagramas hace falta para el número 16: se pide una
+    // sola vez (el módulo de fuentes memoriza el fichero).
+    try {
+      await cargarCatalogo();
+    } catch {
+      /* el conteo del catálogo queda en «sin fuente»: no se inventa */
+    }
+    conteos = obtenerConteos();
+    reglaCarriles = regla(conteos?.carriles ?? {});
+    prefijoAnotacion = prefijo;
+    explicacion = explicar();
+    render();
   }
 
   store?.suscribir(() => render());
@@ -380,10 +628,25 @@ export function createDatosView({ root, shell, notify } = {}) {
     if (shell) shell.hidden = true;
     render();
     try {
+      // Los módulos de texto (nombre humano de la fuente, fecha corta) se
+      // cargan aparte: no están en la primera pintura (§4.2).
+      await cargarModulosDeTexto();
       await asegurarStore();
       render();
+      await pedirConteos();
     } catch {
       // El aviso ya salió por `avisar`; la vista queda con el estado vacío.
+    }
+    // El panel «Todo lo que hay» (fase 2 · ítem 75) y lo que **no** tiene
+    // documento (D18): los pinta el módulo de superficie del índice.
+    if (typeof pedirIndice === 'function') {
+      try {
+        const superficie = await pedirIndice();
+        await superficie.pintarPanel();
+        renderSinDocumentar(superficie.sinDocumentar(), (tipo) => superficie.tituloDeTipo(tipo));
+      } catch {
+        // El panel avisa por su cuenta; la vista sigue viva.
+      }
     }
   }
 

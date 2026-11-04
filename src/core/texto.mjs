@@ -115,6 +115,45 @@ function limpiarValor(valor) {
 }
 
 /**
+ * Cuántos marcadores hay en un texto (los mismos que `neutralizar()` tapa).
+ *
+ * Se usa para decir, en una línea, **cuántos marcadores se han neutralizado
+ * en los diagramas abiertos en esta sesión** (fase 2 · ítem 28): los
+ * marcadores **no** suman a los 21 «sin confirmar», se cuentan aparte.
+ *
+ * @param {string} texto
+ * @returns {number} el número de apariciones (no de tipos distintos)
+ */
+export function contarMarcadores(texto) {
+  const original = String(texto ?? '');
+  if (!original) return 0;
+  let total = 0;
+  for (const marcador of MARCADORES) {
+    const coincidencias = original.match(new RegExp(marcador.patron.source, 'g'));
+    total += coincidencias ? coincidencias.length : 0;
+  }
+  return total;
+}
+
+/**
+ * Una fecha de corte, **en pantalla**, en `DD/MM/AAAA`.
+ *
+ * En los archivos las fechas van en ISO (`2026-09-26`); en pantalla se
+ * leen en español (§11). Una fecha que no es ISO se devuelve **tal cual**:
+ * no se inventa ni se corrige una fecha.
+ *
+ * @param {string} valor
+ * @returns {string}
+ */
+export function fechaCorta(valor) {
+  const texto = String(valor ?? '').trim();
+  const coincidencia = /^(\d{4})-(\d{2})-(\d{2})$/.exec(texto);
+  if (!coincidencia) return texto;
+  const [, anio, mes, dia] = coincidencia;
+  return `${dia}/${mes}/${anio}`;
+}
+
+/**
  * Separa la nota de la fuente y del corte.
  *
  * @param {string} texto la documentación del nodo

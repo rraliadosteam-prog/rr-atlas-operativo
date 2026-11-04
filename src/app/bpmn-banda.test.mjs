@@ -24,7 +24,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { contenidoBanda } from './bpmn-view.mjs';
+import { contenidoBanda, textoDeAyuda } from './bpmn-view.mjs';
 
 const RAIZ = resolve(import.meta.dirname, '..', '..');
 const HTML = readFileSync(resolve(RAIZ, 'index.html'), 'utf8');
@@ -152,4 +152,58 @@ test('La banda se rellena con la API pública de paso', () => {
 test('La banda lee las preferencias vigentes (con el override de sesión)', () => {
   assert.match(VISTA, /obtenerPreferenciasVigentes\(\)/);
   assert.match(VISTA, /from '\.\.\/core\/prefs\.mjs'/);
+});
+
+// ── Fase 2 · ítem 27 · el texto de ayuda (pendiente (c)) ──────────────────
+
+test('Con la banda visible, el texto de ayuda NO repite el nombre del paso', () => {
+  const texto = textoDeAyuda({
+    bandaVisible: true,
+    area: 'Finanzas',
+    paso: { indice: 2, total: 15, nombre: 'Revisar el pago' },
+    carril: 'Equipo RR',
+  });
+  assert.equal(texto, 'Acercar, alejar, encuadrar y ver el paso siguiente.');
+  assert.doesNotMatch(texto, /Revisar el pago/);
+  assert.doesNotMatch(texto, /Finanzas/);
+});
+
+test('Con la banda oculta, el texto de ayuda es el de hoy', () => {
+  const texto = textoDeAyuda({
+    bandaVisible: false,
+    area: 'Finanzas',
+    paso: { indice: 2, total: 15, nombre: 'Revisar el pago' },
+    carril: 'Equipo RR',
+  });
+  assert.equal(texto, 'Finanzas · paso 3 de 15 · Revisar el pago · Equipo RR');
+  // Sin carril, el texto no lo inventa.
+  const sinCarril = textoDeAyuda({
+    bandaVisible: false,
+    area: 'Finanzas',
+    paso: { indice: 0, total: 3, nombre: 'Un paso' },
+  });
+  assert.equal(sinCarril, 'Finanzas · paso 1 de 3 · Un paso');
+});
+
+test('Sin proceso abierto, el texto es el del catálogo', () => {
+  const texto = textoDeAyuda({ bandaVisible: false, area: '', paso: null });
+  assert.equal(texto, 'Elige un proceso del catálogo para verlo en el lienzo.');
+});
+
+test('La vista usa el texto de ayuda (y no escribe el nombre del paso a mano)', () => {
+  assert.match(VISTA, /estado\.textContent = textoDeAyuda\(\{/);
+  // El texto viejo (con el nombre del paso) **no** se escribe más.
+  assert.doesNotMatch(VISTA, /estado\.textContent = `\$\{actual\.area\} · paso /);
+});
+
+test('La banda neutraliza los marcadores del nombre del paso (ítem 23)', () => {
+  const neutralizar = (texto) => ({ texto: String(texto).replace(/CLIENTE_A/g, 'cliente A') });
+  const banda = contenidoBanda(
+    { indice: 0, total: 3, nombre: 'Registrar el ingreso de CLIENTE_A' },
+    { neutralizar },
+  );
+  assert.equal(banda.nombre, 'Registrar el ingreso de cliente A');
+  // Sin neutralizador, el nombre sale tal cual (no se inventa).
+  const sinNeutralizar = contenidoBanda({ indice: 0, total: 3, nombre: 'CLIENTE_A' });
+  assert.equal(sinNeutralizar.nombre, 'CLIENTE_A');
 });

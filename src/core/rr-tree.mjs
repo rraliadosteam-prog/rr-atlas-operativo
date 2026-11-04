@@ -11,6 +11,55 @@ export const RR_TREE_LEGACY_STORAGE_KEY = 'rr-atlas-arbol-v1';
 export const MAX_NODES = 600;
 export const MAX_EDGES = 6_000;
 
+/**
+ * Las **cuatro rutas que el enrutador entiende** (fase 2 · ítem 74).
+ *
+ * Antes de esta fase, las cuatro expresiones regulares estaban escritas
+ * dentro de `applyHashRoute()` (`src/app/rr-tree.mjs:1205-1237`) y **nadie
+ * más podía saberlas**: el índice tenía que comprobarlas y no podía
+ * (la prueba no puede copiar las regex: un oráculo copiado deja de ser
+ * oráculo). La tabla vive aquí, en el **núcleo puro** (que no conoce el DOM
+ * y ya se importa en Node) y el enrutador la consume.
+ *
+ * Las dos rutas de hash **sin barra** después de la almohadilla
+ * (`#flujo/<id>` y `#proceso/<id>`) están escritas así a propósito:
+ * `#/proceso/<id>` **no** funciona, y una ruta mal escrita **no falla:
+ * no hace nada, en silencio**.
+ */
+export const RUTAS_SOPORTADAS = Object.freeze([
+  {
+    nombre: 'datos',
+    patron: /^#\/datos\/?$/,
+    construir: () => '#/datos',
+  },
+  {
+    nombre: 'bpmn',
+    patron: /^#\/bpmn(?:\/(.+))?$/,
+    construir: (id) => `#/bpmn/${encodeURIComponent(id)}`,
+  },
+  {
+    nombre: 'flujo',
+    patron: /^#flujo\/(.+)$/,
+    construir: (id) => `#flujo/${encodeURIComponent(id)}`,
+  },
+  {
+    nombre: 'proceso',
+    patron: /^#proceso\/(.+)$/,
+    construir: (id) => `#proceso/${encodeURIComponent(id)}`,
+  },
+]);
+
+/**
+ * ¿El enrutador entiende esta ruta?
+ *
+ * @param {string} ruta
+ * @returns {boolean}
+ */
+export function rutaSoportada(ruta) {
+  const texto = String(ruta ?? '');
+  return RUTAS_SOPORTADAS.some((ruta) => ruta.patron.test(texto));
+}
+
 export const CARD_SIZES = Object.freeze({
   root: Object.freeze({ width: 270, height: 135 }),
   line: Object.freeze({ width: 210, height: 128 }),

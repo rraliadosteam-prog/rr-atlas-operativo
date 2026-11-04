@@ -17,6 +17,7 @@ import {
 } from '../core/prefs.mjs';
 import {
   CARD_SIZES,
+  RUTAS_SOPORTADAS,
   RR_TREE_STORAGE_KEY,
   createRRTreeStore,
   findRRNode,
@@ -27,7 +28,13 @@ import {
   getHierarchyPath,
   layoutRRGraph,
   projectRRGraph,
+  searchRRNodes,
 } from '../core/rr-tree.mjs';
+import {
+  PISO_LECTURA_MAPA_FONDO,
+  PISO_LECTURA_MOVIL,
+  pisoLecturaMapaVigente,
+} from '../core/zoom.mjs';
 
 const $ = (selector, scope = document) => scope.querySelector(selector);
 const $$ = (selector, scope = document) => [...scope.querySelectorAll(selector)];
@@ -58,11 +65,13 @@ const PROCESS_TO_FLUJO = {
   'RE-3': 'clientes_que_pasa_despues_de_que_firman',
   'RO-3': 'clientes_que_pasa_despues_de_que_firman',
 };
-const MOBILE_ZOOM_MIN = 0.7;
 // Item 7 · por debajo de este zoom el nodo deja de poder leerse y de poder
 // tocarse: el mapa no debe encogerse más (en tablet el árbol completo
 // quedaba en 9 % y los nodos medían 23×12 px).
-const ZOOM_MIN_LECTURA = 0.45;
+// Los tres números del zoom **viven en `src/core/zoom.mjs`** (fase 2 · ítem
+// 29): aquí ya no hay constantes duplicadas. El **piso del mapa vivo** (0,70
+// en móvil) es el ítem 6 del bloque 1C y **esta fase lo difiere**: el mapa
+// sigue con el piso de 0,45 (`pisoLecturaMapaVigente`).
 const isMobileViewport = () => window.innerWidth <= 760;
 
 const app = $('#rr-app');
@@ -108,6 +117,14 @@ const notify = (message) => {
   notify.timer = window.setTimeout(() => { toastElement.hidden = true; }, 3_200);
 };
 
+/**
+ * Los marcadores neutralizados en los diagramas abiertos **en esta
+ * sesión** (fase 2 · ítem 28). **No** suman a los 21 «sin confirmar»: se
+ * cuentan aparte, en una línea, y el total de puntos por confirmar sigue
+ * siendo 21.
+ */
+const marcadoresSesion = new Map();
+
 const bpmnView = createBpmnView({
   root: $('[data-bpmn-view]'),
   shell: $('.shell'),
@@ -115,15 +132,114 @@ const bpmnView = createBpmnView({
   // Bloque 3 · el diálogo «Ajustes» también se abre desde la cabecera del
   // diagrama (en pantalla completa la vista tapa la barra superior).
   onAjustes: () => abrirAjustes(),
+  alContarMarcadores: (id, total) => {
+    if (!id || !Number.isFinite(total)) return;
+    marcadoresSesion.set(id, total);
+  },
 });
 
 // Item 8 · la vista Datos conecta el store v5 con la app: exportar, importar
 // con confirmación, restaurar base, validador e historial.
+//
+// El módulo de superficie del índice (fase 2 · ítems 29 y 75) se carga con
+// `await import()`: **ningún módulo nuevo en el camino de la primera
+// pintura** (§4.2). La búsqueda del mapa **sigue siendo local e
+// instantánea**; la búsqueda global va detrás y avisa mientras carga.
+let indiceSuperficie = null;
+/** El token de la búsqueda global en curso (para cancelarla). */
+let tokenBusquedaGlobal = 0;
+
 const datosView = createDatosView({
   root: $('[data-datos-view]'),
   shell: $('.shell'),
   notify,
+  // El panel «Todo lo que hay» (fase 2 · ítem 75) lo pinta el módulo de
+  // superficie: la vista Datos **no** importa el índice (ninguna vista
+  // importa a otra vista).
+  pedirIndice: () => asegurarIndice(),
+  // Los marcadores neutralizados en los diagramas de esta sesión (para la
+  // línea aparte de «Lo que falta confirmar»).
+  marcadoresNeutralizados: () => [...marcadoresSesion.values()].reduce((suma, total) => suma + total, 0),
 });
+
+// ─────────────────────────────────────────────────────────────────────────
+// El índice y la búsqueda global (fase 2 · ítems 29 y 75)
+// ─────────────────────────────────────────────────────────────────────────
+
+/**
+ * El módulo de superficie del índice, cargado la primera vez que se usa.
+ *
+ * @returns {Promise<object>}
+ */
+async function asegurarIndice() {
+  if (indiceSuperficie) return indiceSuperficie;
+  const { createIndice } = await import('./indice.mjs');
+  indiceSuperficie = createIndice({
+    panel: $('[data-indice-panel]'),
+    resultados: $('[data-buscar-resultados]'),
+    // La búsqueda **local** del mapa: instantánea, sin red.
+    buscarEnMapa: (consulta) => searchRRNodes(state.graph, consulta),
+    alElegir: (entrada) => navegarAEntrada(entrada),
+    avisar: notify,
+  });
+  return indiceSuperficie;
+}
+
+/** Limpia el filtro de texto y los filtros del rail. */
+function limpiarFiltros() {
+  state.query = '';
+  state.filters = { line: 'all', stage: 'all', bpmn: 'all', type: 'all' };
+  if (searchInput) searchInput.value = '';
+  for (const select of $$('[data-filter]')) select.value = 'all';
+}
+
+/**
+ * Navegar a un resultado del buscador (fase 2 · ítem 75).
+ *
+ * · Con ruta: `location.hash = ruta` (el mapa ya tiene su enrutador por
+ *   hash) y, si es un cuadro del mapa, **se lo selecciona, se lo centra y
+ *   se avisa** — igual que el buscador de hoy, en `search()`.
+ * · **Antes de navegar a un resultado externo al mapa se limpian
+ *   `state.query` y los filtros** (§4.2, punto 8): si no, el nodo al que se
+ *   llega quedaría filtrado y la persona aterrizaría en algo que no ve.
+ */
+function navegarAEntrada(entrada) {
+  if (!entrada?.ruta) return;
+  const esCuadro = entrada.tipo === 'nodo';
+  const id = esCuadro
+    ? decodeURIComponent(String(entrada.ruta).replace(/^#proceso\//, ''))
+    : '';
+  const visible = esCuadro ? nodeById(id, state.visibleGraph) : null;
+  if (!visible) limpiarFiltros();
+  if (esCuadro) {
+    render();
+    // La ruta se pone **igual** (el mapa tiene su enrutador por hash) y el
+    // cuadro se selecciona, se centra y se avisa **en el mismo sitio que
+    // hoy** (`search()`), no en el enrutador.
+    location.hash = entrada.ruta;
+    seleccionarYCentrar(id);
+    return;
+  }
+  location.hash = entrada.ruta;
+}
+
+/**
+ * Selecciona un cuadro del mapa, lo **centra** y **avisa**.
+ *
+ * Es el mismo comportamiento que el buscador de hoy (`search()`): sin esto,
+ * la persona aterrizaría en un nodo que no ve.
+ *
+ * @param {string} id
+ * @returns {boolean} si el cuadro existe
+ */
+function seleccionarYCentrar(id) {
+  const nodo = nodeById(id);
+  if (!nodo) return false;
+  selectNode(id);
+  centerOn(nodeById(id, state.visibleGraph) ?? nodo);
+  notify(`Nodo encontrado: ${nodo.title}`);
+  return true;
+}
 
 const safeStorage = (() => {
   try {
@@ -155,7 +271,7 @@ const state = {
   collapsed: new Set(getDefaultCollapsedIds(store.getGraph())),
   hiddenCounts: {},
   expandedIds: new Set(),
-  zoom: isMobileViewport() ? MOBILE_ZOOM_MIN : 0.52,
+  zoom: isMobileViewport() ? PISO_LECTURA_MOVIL : 0.52,
   panX: 0,
   panY: 32,
   wiresVisible: true,
@@ -754,7 +870,7 @@ function centerOn(node) {
   const visualNode = nodeById(node.id, state.visibleGraph) ?? node;
   const size = getCardSize(visualNode);
   const { width, height } = viewportSize();
-  const zoomMin = isMobileViewport() ? MOBILE_ZOOM_MIN : 0.001;
+  const zoomMin = isMobileViewport() ? PISO_LECTURA_MOVIL : PISO_LECTURA_MAPA_FONDO;
   state.zoom = Math.max(zoomMin, Math.min(state.zoom, Math.max(0.001, (width - 32) / size.width), Math.max(0.001, (height - 32) / size.height)));
   const point = positionOf(visualNode);
   state.panX = Math.round(width / 2 - (point.x + size.width / 2) * state.zoom);
@@ -773,8 +889,9 @@ function fitBounds(bounds = getGraphBounds(state.visibleGraph), ancla = null) {
   // En pantallas anchas se conserva el encuadre completo (es la vista que
   // conoce Rosas). En tablet y celular el mapa se deja legible: nunca por
   // debajo del zoom de lectura y anclado en la raíz del Atlas.
-  const pantallaEstrecha = window.innerWidth <= 900;
-  const zoomMin = pantallaEstrecha ? ZOOM_MIN_LECTURA : 0.001;
+  // El piso vive en `src/core/zoom.mjs` (fase 2 · ítem 29): 0,45 hasta 900 px
+  // y 0,001 en escritorio. **Los mismos números de antes.**
+  const zoomMin = pisoLecturaMapaVigente(window.innerWidth);
   state.zoom = clamp(Number(escala.toFixed(3)), zoomMin, 1.25);
   const anchoLogico = width / state.zoom;
   const altoLogico = height / state.zoom;
@@ -822,15 +939,22 @@ function search() {
   state.query = query;
   if (!query.trim()) {
     render();
+    tokenBusquedaGlobal += 1;
+    indiceSuperficie?.cerrar();
     return;
   }
   const found = findRRNode(state.graph, query);
   render();
   if (found) {
-    selectNode(found.id);
-    centerOn(nodeById(found.id, state.visibleGraph) ?? found);
-    notify(`Nodo encontrado: ${found.title}`);
-  } else notify('No encontramos ese nodo.');
+    seleccionarYCentrar(found.id);
+    // El mapa ya está en el nodo: la caja de la búsqueda global se cierra y
+    // la búsqueda global en curso se cancela. El mensaje «No encontramos
+    // ese nodo» **se elimina** (§11): afirma, sin razón, que el dato no
+    // existe. El que dice que no hay nada es el de la caja global («No hay
+    // nada con esa palabra»), y solo aparece si **tampoco** hay nada.
+    tokenBusquedaGlobal += 1;
+    indiceSuperficie?.cerrar();
+  }
 }
 
 function mutateZoom(delta) {
@@ -1067,8 +1191,38 @@ function bindActions() {
   if (railPanel && window.innerWidth > 760) railPanel.open = true;
   railPanel?.addEventListener('toggle', scheduleFit);
   $('[data-action="search"]').addEventListener('click', search);
-  searchInput.addEventListener('keydown', (event) => { if (event.key === 'Enter') search(); });
-  searchInput.addEventListener('input', () => { state.query = searchInput.value; render(); });
+  searchInput.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter') search();
+    // Escape cierra la caja de resultados (pero **no** vacía la búsqueda).
+    if (event.key === 'Escape') indiceSuperficie?.cerrar();
+  });
+  searchInput.addEventListener('input', () => {
+    state.query = searchInput.value;
+    render();
+    const consulta = searchInput.value;
+    if (!consulta.trim()) {
+      tokenBusquedaGlobal += 1;
+      indiceSuperficie?.cerrar();
+      return;
+    }
+    // La búsqueda **global** va detrás de la del mapa: el mapa filtra al
+    // instante (local) y la carga global se pide por red. El token cancela
+    // la búsqueda en curso cuando llega otra más nueva (o cuando la persona
+    // ya fue al mapa con Enter).
+    const token = ++tokenBusquedaGlobal;
+    asegurarIndice()
+      .then((superficie) => {
+        if (token !== tokenBusquedaGlobal) return undefined;
+        return superficie.buscar(consulta);
+      })
+      .catch(() => { /* el aviso lo pone el propio módulo */ });
+  });
+  // La caja se cierra al perder el foco **fuera** de la barra.
+  $('.searchbar')?.addEventListener('focusout', (event) => {
+    const barra = $('.searchbar');
+    if (barra?.contains(event.relatedTarget)) return;
+    indiceSuperficie?.cerrar();
+  });
   $('[data-action="add-node"]').addEventListener('click', addNode);
   $('[data-action="zoom-in"]').addEventListener('click', () => mutateZoom(0.08));
   $('[data-action="zoom-out"]').addEventListener('click', () => mutateZoom(-0.08));
@@ -1083,7 +1237,7 @@ function bindActions() {
   $('[data-import-input]').addEventListener('change', (event) => { const file = event.target.files?.[0]; if (file) importGraph(file); event.target.value = ''; });
   $('[data-action="toggle-cross"]').addEventListener('click', (event) => {
     state.crossVisible = !state.crossVisible;
-    event.currentTarget.textContent = state.crossVisible ? '◇ Ocultar cross' : '◇ Mostrar cross';
+    event.currentTarget.textContent = state.crossVisible ? '◇ Ocultar enlaces cruzados' : '◇ Mostrar enlaces cruzados';
     event.currentTarget.setAttribute('aria-pressed', String(state.crossVisible));
     renderEdges();
   });
@@ -1204,35 +1358,40 @@ window.addEventListener('resize', scheduleFit);
 
 function applyHashRoute() {
   const hash = String(location.hash || '');
-  if (/^#\/datos\/?$/.test(hash)) {
+  // Las cuatro rutas que el enrutador entiende **viven en la tabla del
+  // núcleo puro** (`src/core/rr-tree.mjs`): aquí ya no hay regex escritas a
+  // mano (fase 2 · ítem 74).
+  const emparejada = RUTAS_SOPORTADAS
+    .map((ruta) => ({ ruta, coincidencia: ruta.patron.exec(hash) }))
+    .find((item) => item.coincidencia);
+  if (!emparejada) {
+    bpmnView.ocultar();
+    datosView.ocultar();
+    showFlujoView(false);
+    return;
+  }
+  const id = emparejada.coincidencia[1] ? decodeURIComponent(emparejada.coincidencia[1]) : '';
+  if (emparejada.ruta.nombre === 'datos') {
     showFlujoView(false);
     bpmnView.ocultar();
     datosView.mostrar();
     return;
   }
-  const bpmnMatch = hash.match(/^#\/bpmn(?:\/(.+))?$/);
-  if (bpmnMatch) {
+  if (emparejada.ruta.nombre === 'bpmn') {
     showFlujoView(false);
-    bpmnView.mostrar(bpmnMatch[1] ? decodeURIComponent(bpmnMatch[1]) : '');
+    bpmnView.mostrar(id);
     return;
   }
-  const flujoMatch = hash.match(/^#flujo\/(.+)$/);
-  if (flujoMatch) {
-    navigateToFlujo(decodeURIComponent(flujoMatch[1]));
+  if (emparejada.ruta.nombre === 'flujo') {
+    navigateToFlujo(id);
     return;
   }
-  const procesoMatch = hash.match(/^#proceso\/(.+)$/);
-  if (procesoMatch) {
+  if (emparejada.ruta.nombre === 'proceso') {
     showFlujoView(false);
-    const id = decodeURIComponent(procesoMatch[1]);
     if (nodeById(id)) {
       selectNode(id);
     }
-    return;
   }
-  bpmnView.ocultar();
-  datosView.ocultar();
-  showFlujoView(false);
 }
 window.addEventListener('hashchange', applyHashRoute);
 applyHashRoute();

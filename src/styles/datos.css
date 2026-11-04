@@ -265,3 +265,169 @@
   color: var(--datos-suave);
   opacity: 0.85;
 }
+
+/* ── Fase 2 · ítem 91 · el panel «Todo lo que hay» y el estado sin documento ──
+   El **texto** del estado no vive aquí: lo fija el dueño (respuesta 2A ·
+   D18). Aquí solo el color, en un token de nombre neutro. */
+
+.datos-view {
+  --atlas-estado-sin-documentar: var(--rr-orquidea);
+}
+
+.datos-pendientes__cabecera {
+  margin: 0 0 var(--space-1);
+  font-family: var(--font-titulo);
+  font-size: 1rem;
+  letter-spacing: -0.01em;
+}
+
+.datos-pendientes__cifra {
+  margin: 0 0 var(--space-3);
+  font-size: 0.88rem;
+}
+
+.datos-pendientes__cifra em {
+  font-style: normal;
+  color: var(--datos-suave);
+}
+
+.datos__estado {
+  display: inline-block;
+  font-size: 0.7rem;
+  color: var(--datos-suave);
+}
+
+.datos__corte {
+  display: block;
+  font-size: 0.72rem;
+  color: var(--datos-suave);
+}
+
+.datos__enlace {
+  font-size: 0.75rem;
+  color: var(--datos-acento);
+}
+
+.datos__nota {
+  margin: var(--space-3) 0 0;
+  font-size: 0.8rem;
+  color: var(--datos-suave);
+  max-width: 80ch;
+}
+
+/* Lo que **no** tiene documento: el rótulo lo pone el dueño, el color es
+   un token (nunca un color suelto). */
+.datos-view [data-datos-sin-documentar] .datos-pendientes__titulo {
+  color: var(--atlas-estado-sin-documentar);
+}
+
+.datos-view [data-datos-sin-documentar] .datos__linea {
+  border-left: 2px solid var(--atlas-estado-sin-documentar);
+  padding-left: var(--space-2);
+}
+
+/* ── El panel «Todo lo que hay» ─────────────────────────────────────────── */
+
+.indice {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.indice__cabecera {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.indice__cifra {
+  margin: 0;
+  font-family: var(--font-titulo);
+  font-size: 1rem;
+  color: var(--datos-acento);
+}
+
+.indice__nota {
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--datos-suave);
+  max-width: 80ch;
+}
+
+.indice__grupos {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-4);
+}
+
+.indice__grupo {
+  border-top: 1px solid var(--datos-linea);
+  padding-top: var(--space-3);
+}
+
+.indice__grupo-titulo {
+  margin: 0;
+  font-family: var(--font-titulo);
+  font-size: 0.95rem;
+  letter-spacing: -0.01em;
+}
+
+.indice__grupo-conteo {
+  margin: 0 0 var(--space-2);
+  font-size: 0.78rem;
+  color: var(--datos-suave);
+}
+
+.indice__entradas {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-2);
+}
+
+/* Dos columnas: **qué es** · **de dónde sale**. */
+.indice__entrada {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--space-1) var(--space-3);
+  padding: var(--space-2);
+  border: 1px solid var(--datos-linea);
+  border-radius: 4px;
+  background: var(--datos-panel);
+}
+
+.indice__entrada-titulo {
+  grid-column: 1;
+  font-family: var(--font-titulo);
+  font-size: 0.86rem;
+}
+
+.indice__entrada-fuente {
+  grid-column: 2;
+  font-size: 0.75rem;
+  color: var(--datos-suave);
+}
+
+.indice__entrada-corte {
+  grid-column: 2;
+  font-size: 0.72rem;
+  color: var(--datos-suave);
+}
+
+.indice__entrada-enlace {
+  grid-column: 1;
+  align-self: end;
+  font-size: 0.75rem;
+  color: var(--datos-acento);
+}
+
+/* En 390 px la ficha se apila: una columna, sin desbordes. */
+@media (max-width: 540px) {
+  .indice__entrada { grid-template-columns: minmax(0, 1fr); }
+  .indice__entrada-fuente,
+  .indice__entrada-corte,
+  .indice__entrada-enlace { grid-column: 1; }
+}
