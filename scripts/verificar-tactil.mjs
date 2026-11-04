@@ -26,6 +26,7 @@ import { chromium } from 'playwright-core';
 import { createServer } from 'node:http';
 import { readFile, mkdir, writeFile } from 'node:fs/promises';
 import { resolve, extname } from 'node:path';
+import { CLAVE_PREFS, VERSION_PREFS } from '../src/core/prefs.mjs';
 
 const RAIZ = resolve(import.meta.dirname, '..');
 const DIST = resolve(RAIZ, 'dist');
@@ -133,6 +134,49 @@ async function flujoObjetivos(page) {
   const bajos = medidos.filter((item) => item.alto < 43.5);
   const angostos = medidos.filter((item) => item.soloIcono && item.ancho < 43.5);
   const detalle = `${medidos.length} controles medidos; mínimo ${Math.min(...medidos.map((m) => m.alto))} px de alto`;
+  if (bajos.length || angostos.length) {
+    const lista = [...bajos.map((m) => `${m.etiqueta} (${m.ancho}×${m.alto})`), ...angostos.map((m) => `${m.etiqueta} (${m.ancho}×${m.alto})`)];
+    return { ok: false, detalle: `${detalle}; por debajo de 44 px: ${lista.join(', ')}` };
+  }
+  return { ok: true, detalle };
+}
+
+/**
+ * 1-bis · La guía «Qué es esto» (fase 2 · ítem 72): sus botones se tocan.
+ *
+ * La guía es **modal**: con el diálogo abierto el resto de la app no se
+ * toca. Aquí se abre a mano, se miden sus botones con el mismo criterio de
+ * 44 px que el resto y se cierra, para que los demás flujos midan la app.
+ */
+async function flujoGuia(page) {
+  await page.waitForSelector('[data-action="help"]', { timeout: 15000 });
+  await page.locator('[data-action="help"]').click();
+  await page.waitForSelector('[data-help-dialog][open]', { timeout: 15000 });
+  await page.waitForTimeout(400);
+  const medidos = await page.evaluate(() => {
+    const selectores = ['.guia__pestana', '.guia__paso-btn', '.guia__nav .button', '.help-dialog .icon-button'];
+    const vistos = new Set();
+    const lista = [];
+    for (const selector of selectores) {
+      for (const elemento of document.querySelectorAll(selector)) {
+        if (vistos.has(elemento)) continue;
+        vistos.add(elemento);
+        const caja = elemento.getBoundingClientRect();
+        if (caja.width < 1 || caja.height < 1) continue;
+        lista.push({
+          etiqueta: (elemento.getAttribute('aria-label') || (elemento.innerText ?? '').trim() || elemento.className).slice(0, 48),
+          ancho: Math.round(caja.width * 10) / 10,
+          alto: Math.round(caja.height * 10) / 10,
+        });
+      }
+    }
+    return lista;
+  });
+  await page.evaluate(() => document.querySelector('[data-help-dialog]')?.close());
+  if (!medidos.length) return { ok: false, detalle: 'la guía no tenía controles visibles' };
+  const bajos = medidos.filter((item) => item.alto < 43.5);
+  const angostos = medidos.filter((item) => item.ancho < 43.5);
+  const detalle = `${medidos.length} controles de la guía medidos; mínimo ${Math.min(...medidos.map((m) => m.alto))} px de alto`;
   if (bajos.length || angostos.length) {
     const lista = [...bajos.map((m) => `${m.etiqueta} (${m.ancho}×${m.alto})`), ...angostos.map((m) => `${m.etiqueta} (${m.ancho}×${m.alto})`)];
     return { ok: false, detalle: `${detalle}; por debajo de 44 px: ${lista.join(', ')}` };
@@ -370,6 +414,28 @@ for (const medida of MEDIDAS) {
     isMobile: medida.ancho < 900,
     deviceScaleFactor: 1,
   });
+  // La guía «Qué es esto» se abre **sola** la primera vez en móvil (fase 2 ·
+  // ítem 72) y es **modal**: con el diálogo abierto el resto de la app no
+  // se toca. Aquí se mide la app, no el diálogo: se marca la guía como vista
+  // antes de cargar.
+  await context.addInitScript(({ clave, valor }) => {
+    try {
+      window.localStorage.setItem(clave, valor);
+    } catch {
+      /* sin almacenamiento no hay guía automática: la puerta lo dirá */
+    }
+  }, {
+    clave: CLAVE_PREFS,
+    valor: JSON.stringify({
+      version: VERSION_PREFS,
+      modoPaso: true,
+      legibilidad: true,
+      copiador: true,
+      guiaVista: true,
+      guiaPaso: 0,
+      avisosVistos: [],
+    }),
+  });
 
   // 1 · Objetivos táctiles del mapa y la barra superior
   {
@@ -380,7 +446,16 @@ for (const medida of MEDIDAS) {
     await page.close();
   }
 
-  // 2 · Cabecera del diagrama sin solape
+  // 2 · La guía «Qué es esto» se puede tocar (44 px)
+  {
+    const { page, errores } = await abrirPagina(context, '');
+    const res = await intentar(() => flujoGuia(page));
+    const captura = await capturar(page, 'guia', medida.nombre);
+    await registrar('guia', medida.ancho, res.ok, res.detalle, errores, captura);
+    await page.close();
+  }
+
+  // 3 · Cabecera del diagrama sin solape
   {
     const { page, errores } = await abrirPagina(context, '#/bpmn');
     const res = await intentar(() => flujoCabecera(page));

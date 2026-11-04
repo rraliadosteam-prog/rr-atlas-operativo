@@ -29,14 +29,25 @@ export const CLAVE_PREFS = `rr-atlas:prefs:v${VERSION_PREFS}`;
  * · `guiaVista` no abre la guía sola la primera vez.
  * · `avisosVistos` es una **lista** de versiones ya vistas (no es un
  *   interruptor).
+ * · `guiaPaso` es el paso de la guía en el que se quedó (fase 2 · ítem 92):
+ *   `0` = «no empezó». **No** es un interruptor: es un número, y por eso
+ *   **no** se sanea con las banderas booleanas.
  */
 export const PREFERENCIAS_POR_DEFECTO = Object.freeze({
   modoPaso: true,
   legibilidad: true,
   copiador: true,
   guiaVista: false,
+  guiaPaso: 0,
   avisosVistos: Object.freeze([]),
 });
+
+/**
+ * El paso más alto que se puede recordar: los **diez** pasos de la guía
+ * (`PASOS_GUIA`, en `src/app/guia.mjs`). El número va escrito aquí y no
+ * importado: `prefs.mjs` es del núcleo y no depende de la capa de la app.
+ */
+export const PASO_GUIA_MAXIMO = 10;
 
 /** Las cuatro banderas booleanas (las que llevan interruptor). */
 export const BANDERAS_PREFS = Object.freeze(['modoPaso', 'legibilidad', 'copiador', 'guiaVista']);
@@ -84,6 +95,11 @@ export function leerPreferencias(almacen = almacenSeguro()) {
   if (Array.isArray(guardadas.avisosVistos)) {
     resultado.avisosVistos = guardadas.avisosVistos.filter((version) => typeof version === 'string');
   }
+  // `guiaPaso` **no** se coacciona: si viene como cadena («3») o como
+  // decimal (3,5), se ignora y se queda en 0 («no empezó»).
+  if (Number.isInteger(guardadas.guiaPaso) && guardadas.guiaPaso >= 1 && guardadas.guiaPaso <= PASO_GUIA_MAXIMO) {
+    resultado.guiaPaso = guardadas.guiaPaso;
+  }
   return resultado;
 }
 
@@ -101,6 +117,14 @@ export function escribirPreferencias(preferencias = {}, almacen = almacenSeguro(
   }
   if (Array.isArray(preferencias.avisosVistos)) {
     siguiente.avisosVistos = preferencias.avisosVistos.filter((version) => typeof version === 'string');
+  }
+  if (
+    typeof preferencias.guiaPaso === 'number'
+    && Number.isInteger(preferencias.guiaPaso)
+    && preferencias.guiaPaso >= 1
+    && preferencias.guiaPaso <= PASO_GUIA_MAXIMO
+  ) {
+    siguiente.guiaPaso = preferencias.guiaPaso;
   }
   try {
     almacen.setItem(CLAVE_PREFS, JSON.stringify({ ...siguiente, version: VERSION_PREFS }));
@@ -128,15 +152,20 @@ export function marcarGuiaVista(almacen = almacenSeguro()) {
 }
 
 /**
- * Marca una versión del aviso de cambios como vista. La lista no se escribe
- * al leer: solo cuando se marca una versión concreta.
+ * Marca un aviso de cambios como visto. La lista no se escribe al leer:
+ * solo cuando se marca un aviso concreto.
+ *
+ * Lo que se marca es el **`id`** del aviso (el «<AAAA-MM-DD>-<n>» del
+ * registro), no su versión: el `id` es estable aunque el texto cambie.
+ * La lista antigua puede contener versiones («4.2.0»): se aceptan y no
+ * molestan, porque el código nuevo solo compara ids.
  */
-export function marcarAvisoVisto(version, almacen = almacenSeguro()) {
-  if (typeof version !== 'string' || !version.trim()) return false;
+export function marcarAvisoVisto(id, almacen = almacenSeguro()) {
+  if (typeof id !== 'string' || !id.trim()) return false;
   const actuales = leerPreferencias(almacen);
-  const lista = actuales.avisosVistos.includes(version)
+  const lista = actuales.avisosVistos.includes(id)
     ? [...actuales.avisosVistos]
-    : [...actuales.avisosVistos, version];
+    : [...actuales.avisosVistos, id];
   return escribirPreferencias({ avisosVistos: lista }, almacen);
 }
 
@@ -197,11 +226,21 @@ export function obtenerPreferenciasVigentes(almacen = almacenSeguro()) {
   return { ...guardadas, ...overrideSesion };
 }
 
-/** Vuelve a los valores de fábrica: borra la clave versionada. */
+/**
+ * Vuelve a los valores de fábrica.
+ *
+ * **Reescribe** la clave versionada en vez de borrarla: si se borrara,
+ * `guiaVista` volvería a `false` y la guía **se reabriría sola** al
+ * siguiente arranque en el celular. Restablecer no des-ve la guía.
+ */
 export function restablecerPreferencias(almacen = almacenSeguro()) {
   if (!almacen) return false;
   try {
-    almacen.removeItem(CLAVE_PREFS);
+    almacen.setItem(CLAVE_PREFS, JSON.stringify({
+      ...PREFERENCIAS_POR_DEFECTO,
+      guiaVista: true,
+      version: VERSION_PREFS,
+    }));
     return true;
   } catch {
     return false;

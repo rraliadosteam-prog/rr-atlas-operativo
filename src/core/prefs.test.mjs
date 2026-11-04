@@ -64,8 +64,10 @@ test('Sin nada guardado, cada bandera tiene su valor por defecto', () => {
     legibilidad: true,
     copiador: true,
     guiaVista: false,
+    guiaPaso: 0,
     avisosVistos: [],
   });
+  assert.equal(PREFERENCIAS_POR_DEFECTO.guiaPaso, 0, '0 = la guía no empezó');
 });
 
 test('Leer no escribe nada en el almacén', () => {
@@ -102,17 +104,30 @@ test('guiaVista solo se escribe al cerrar la guía', () => {
   assert.equal(preferencia('guiaVista'), true);
 });
 
-test('avisosVistos es una lista: vacía al empezar, y se escribe al marcar una versión', () => {
+test('avisosVistos es una lista: vacía al empezar, y se escribe al marcar un aviso', () => {
   assert.deepEqual(preferencia('avisosVistos'), []);
   leerPreferencias();
   assert.equal(almacen.getItem(CLAVE_PREFS), null, 'Leer no escribe la lista');
-  assert.equal(marcarAvisoVisto('1.0'), true);
-  assert.deepEqual(preferencia('avisosVistos'), ['1.0']);
-  assert.equal(marcarAvisoVisto('1.1'), true);
-  assert.deepEqual(preferencia('avisosVistos'), ['1.0', '1.1']);
-  assert.equal(marcarAvisoVisto('1.1'), true);
-  assert.deepEqual(preferencia('avisosVistos'), ['1.0', '1.1'], 'Marcar dos veces la misma versión no la duplica');
-  assert.equal(marcarAvisoVisto(''), false, 'Una versión vacía no se marca');
+  assert.equal(marcarAvisoVisto('2026-11-03-01'), true);
+  assert.deepEqual(preferencia('avisosVistos'), ['2026-11-03-01']);
+  assert.equal(marcarAvisoVisto('2026-11-03-02'), true);
+  assert.deepEqual(preferencia('avisosVistos'), ['2026-11-03-01', '2026-11-03-02']);
+  assert.equal(marcarAvisoVisto('2026-11-03-02'), true);
+  assert.deepEqual(preferencia('avisosVistos'), ['2026-11-03-01', '2026-11-03-02'], 'Marcar dos veces el mismo aviso no lo duplica');
+  assert.equal(marcarAvisoVisto(''), false, 'Un aviso vacío no se marca');
+});
+
+test('Marcar un aviso no marca otro (se comparan por id)', () => {
+  marcarAvisoVisto('2026-11-03-01');
+  assert.deepEqual(preferencia('avisosVistos'), ['2026-11-03-01']);
+  assert.equal(preferencia('avisosVistos').includes('2026-11-03-02'), false);
+});
+
+test('La lista antigua con versiones («4.2.0») se acepta y no molesta', () => {
+  almacen.setItem(CLAVE_PREFS, JSON.stringify({ version: 1, avisosVistos: ['4.2.0'] }));
+  assert.deepEqual(preferencia('avisosVistos'), ['4.2.0']);
+  assert.equal(marcarAvisoVisto('2026-11-03-01'), true);
+  assert.deepEqual(preferencia('avisosVistos'), ['4.2.0', '2026-11-03-01']);
 });
 
 test('Una clave de otra versión se ignora y se usan los valores por defecto', () => {
@@ -148,6 +163,7 @@ test('Sin localStorage nada lanza y no se escribe nada', () => {
     legibilidad: true,
     copiador: true,
     guiaVista: false,
+    guiaPaso: 0,
     avisosVistos: [],
   });
   assert.equal(preferencia('modoPaso'), true);
@@ -247,17 +263,51 @@ test('Sin localStorage, las preferencias vigentes son las de fábrica', () => {
     legibilidad: true,
     copiador: true,
     guiaVista: false,
+    guiaPaso: 0,
     avisosVistos: [],
   });
 });
 
-test('Volver a los valores de fábrica borra la clave versionada', () => {
+test('Volver a los valores de fábrica reescribe la clave (y no des-ve la guía)', () => {
   escribirPreferencias({ modoPaso: false, copiador: false });
   assert.equal(almacen.getItem(CLAVE_PREFS) !== null, true);
   assert.equal(restablecerPreferencias(), true);
-  assert.equal(almacen.getItem(CLAVE_PREFS), null);
+  assert.equal(almacen.getItem(CLAVE_PREFS) !== null, true, 'La clave se reescribe, no se borra');
   assert.equal(preferencia('modoPaso'), true);
   assert.equal(preferencia('copiador'), true);
+  assert.equal(preferencia('guiaPaso'), 0, 'El paso de la guía vuelve al principio');
+  assert.equal(preferencia('guiaVista'), true, 'Restablecer no des-ve la guía: si la borrara, se reabriría sola');
+});
+
+test('El paso de la guía se guarda y se lee (ítem 92)', () => {
+  assert.equal(preferencia('guiaPaso'), 0, 'Por defecto no empezó');
+  assert.equal(escribirPreferencias({ guiaPaso: 4 }), true);
+  assert.equal(preferencia('guiaPaso'), 4);
+  assert.equal(leerPreferencias().guiaPaso, 4);
+  // Escribir otra cosa no borra el paso.
+  assert.equal(escribirPreferencias({ modoPaso: false }), true);
+  assert.equal(preferencia('guiaPaso'), 4, 'El paso se conserva al cambiar otra cosa');
+});
+
+test('Un paso de la guía que no es un entero del 1 al 10 se ignora', () => {
+  for (const raro of [0, 11, 3.5, -1, '3', null, undefined, true, {}]) {
+    assert.equal(escribirPreferencias({ guiaPaso: raro }), true, `Escribir ${String(raro)}`);
+    assert.equal(preferencia('guiaPaso'), 0, `Un paso inválido no se guarda: ${String(raro)}`);
+  }
+  // Y uno guardado a mano con el tipo equivocado tampoco se lee.
+  almacen.setItem(CLAVE_PREFS, JSON.stringify({ version: 1, guiaPaso: '5' }));
+  assert.equal(preferencia('guiaPaso'), 0, 'Una cadena no se coacciona');
+  almacen.setItem(CLAVE_PREFS, JSON.stringify({ version: 1, guiaPaso: 10 }));
+  assert.equal(preferencia('guiaPaso'), 10, 'El paso 10 (el último) sí se lee');
+  almacen.setItem(CLAVE_PREFS, JSON.stringify({ version: 1, guiaPaso: 11 }));
+  assert.equal(preferencia('guiaPaso'), 0, 'El paso 11 no existe: se ignora');
+});
+
+test('El override de sesión no toca el paso de la guía', () => {
+  escribirPreferencias({ guiaPaso: 7 });
+  fijarOverrideSesion({ guiaVista: true });
+  assert.equal(obtenerPreferenciasVigentes().guiaPaso, 7, 'El paso guardado sigue vigente');
+  assert.equal(leerPreferencias().guiaPaso, 7, 'El override no borra el paso guardado');
 });
 
 // ── El apagado de emergencia por URL (bloque 1B · ítem 67) ───────────────

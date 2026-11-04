@@ -277,7 +277,45 @@ h1, h2, h3, strong { font-family: var(--font-display); }
 .node-process { width: 210px; min-height: 120px; }.node-bot, .node-project, .node-client { min-height: 100px; }.node-bot { background: var(--atlas-bot); border-top-color: var(--orchid); }.node-project, .node-client { background: var(--atlas-proyecto); border-top-color: var(--mustard); }.node-note { border-style: dashed; }
 .minimap { position: absolute; right: 12px; bottom: 12px; z-index: 12; width: 150px; border: 1px solid var(--line); border-radius: 14px; background: var(--papel-58); box-shadow: var(--shadow); backdrop-filter: blur(10px); }.minimap[hidden] { display: none; }.minimap-header { display: flex; align-items: center; justify-content: space-between; padding: var(--space-1) var(--space-2) var(--space-1) var(--space-3); border-bottom: 1px solid var(--line); font: 700 11px var(--font-display); }.minimap-body { position: relative; height: 82px; margin: var(--space-2); border-radius: 8px; background: var(--arena-50); overflow: hidden; }.mini-node { position: absolute; width: 8px; height: 6px; padding: 0; border: 0; border-radius: 2px; transform: translate(-50%, -50%); pointer-events: none; }.mini-node.is-selected { width: 13px; height: 10px; outline: 2px solid var(--fuchsia); }
 .inspector { position: relative; z-index: 15; background: var(--cream); border-left: 1px solid var(--line); box-shadow: -12px 0 30px var(--ink-06); overflow: auto; }.inspector-head { min-height: 85px; padding: 20px 18px var(--space-3); display: flex; justify-content: space-between; gap: 10px; border-bottom: 1px solid var(--line); }.inspector h2 { margin: 5px 0 0; font-size: 22px; line-height: 1; letter-spacing: -.04em; }.inspector-body { padding: 18px; }.empty { color: var(--muted); font-size: 12px; }.empty.small { margin: 10px 0; font-size: 10px; }.inspector-detail { margin: 10px 0 18px; color: var(--muted); font-size: 12px; }.inspector-badge { display: inline-flex; padding: 5px var(--space-2); border-radius: 999px; background: var(--rr-orquidea-12); color: var(--orchid); font: 700 10px var(--font-body); text-transform: uppercase; }.field { display: grid; gap: 6px; margin: var(--space-3) 0; color: var(--muted); font-size: 10px; font-weight: 600; }.field input, .field textarea { width: 100%; min-height: 44px; padding: 10px 11px; border: 1px solid var(--line); border-radius: 8px; background: var(--paper); color: var(--ink); resize: vertical; }.field textarea { min-height: 72px; }.inspector-links { margin-top: 22px; padding-top: 14px; border-top: 1px solid var(--line); }.section-line { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }.section-line strong { font-size: 15px; }.link-row { min-height: 44px; margin-top: 7px; padding: 5px 5px 5px 9px; display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); border-radius: 8px; background: var(--sand); font-size: 10px; }.link-row span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }.inspector-actions { margin-top: 22px; }.footer { min-height: 38px; padding: 0 22px; display: flex; align-items: center; justify-content: space-between; color: var(--crema-72); background: var(--ink); font-size: 10px; }.toast { position: fixed; right: 22px; bottom: 22px; z-index: 50; max-width: 320px; padding: 13px var(--space-4); border-radius: 10px; color: var(--cream); background: var(--ink); box-shadow: var(--shadow); font-size: 12px; }.toast[hidden] { display: none; }
-.help-dialog { width: min(440px, calc(100vw - 28px)); padding: 0; border: 0; border-radius: 16px; color: var(--ink); background: var(--cream); box-shadow: var(--shadow); }.help-dialog::backdrop { background: var(--ink-55); backdrop-filter: blur(3px); }.help-dialog form { padding: 22px; }.dialog-head { display: flex; align-items: flex-start; justify-content: space-between; }.help-dialog h2 { margin: var(--space-2) 0 0; font-size: 25px; }.help-dialog ul { margin: 22px 0; padding-left: 20px; color: var(--muted); }.help-dialog li { margin: 10px 0; }
+.help-dialog { width: min(520px, calc(100vw - 28px)); max-height: min(88dvh, 860px); padding: 0; border: 0; border-radius: 16px; color: var(--ink); background: var(--cream); box-shadow: var(--shadow); overflow: hidden; }.help-dialog::backdrop { background: var(--ink-55); backdrop-filter: blur(3px); }.help-dialog form { padding: 20px; }.dialog-head { display: flex; align-items: flex-start; justify-content: space-between; }.help-dialog h2 { margin: var(--space-2) 0 0; font-size: 25px; }.help-dialog ul { margin: 22px 0; padding-left: 20px; color: var(--muted); }.help-dialog li { margin: 10px 0; }
+
+/* Bloque 2 · la guía «Qué es esto» como manual (fase 2 · ítem 72).
+   El diálogo es largo: las pestañas se quedan arriba y **el panel se
+   desplaza**, para que en 390 px el índice de los diez pasos y el paso
+   abierto quepan sin empujar la navegación. Todos los botones miden 44 px
+   o más: el dedo los tiene que alcanzar. */
+.help-dialog[open] { display: flex; flex-direction: column; }
+.help-dialog .guia { display: flex; flex-direction: column; min-height: 0; max-height: min(88dvh, 860px); }
+.guia__pestanas { display: flex; gap: 6px; margin: 14px 0 0; padding: 4px; border: 1px solid var(--line); border-radius: 12px; background: var(--sand); }
+.guia__pestana { flex: 1 1 auto; min-height: 44px; padding: 0 12px; border: 0; border-radius: 9px; background: transparent; color: var(--muted); font: 600 12px/1.2 var(--font-body); cursor: pointer; }
+.guia__pestana[aria-selected="true"] { background: var(--fuchsia); color: var(--cream); }
+.guia__pestana:focus-visible { outline: 3px solid var(--mustard); outline-offset: 2px; }
+.guia__panel { flex: 1 1 auto; min-height: 0; margin-top: 14px; overflow: auto; }
+.guia__pasos { list-style: none; margin: 0 0 14px; padding: 0; display: grid; gap: 2px; }
+.guia__paso-item { margin: 0; }
+.guia__paso-btn { width: 100%; min-height: 44px; display: flex; align-items: center; gap: 8px; padding: 8px 10px; border: 1px solid transparent; border-radius: 10px; background: transparent; color: var(--ink); font: 500 12px/1.3 var(--font-body); text-align: left; cursor: pointer; }
+.guia__paso-item.is-actual .guia__paso-btn { border-color: var(--fuchsia); background: var(--fucsia-10); font-weight: 700; }
+.guia__paso-btn:focus-visible { outline: 3px solid var(--mustard); outline-offset: 2px; }
+.guia__pronto { margin-left: auto; padding: 2px 8px; border-radius: 999px; background: var(--mostaza-15); color: var(--ink); font: 700 10px/1.7 var(--font-body); white-space: nowrap; }
+.guia__paso { padding: 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--paper); }
+.guia__titulo { margin: 0 0 10px; font: 700 17px/1.25 var(--font-display); }
+.guia__linea { margin: 0 0 8px; font-size: 13px; line-height: 1.5; }
+.guia__cuando { margin: 10px 0 0; padding: 8px 10px; border-left: 3px solid var(--mustard); background: var(--mostaza-15); font-size: 12px; line-height: 1.45; }
+.guia__empezar { margin-top: 12px; }
+.guia__empezar h4 { margin: 0 0 6px; font: 700 13px/1.3 var(--font-display); }
+.guia__empezar ul { margin: 0; padding-left: 18px; color: var(--muted); font-size: 12px; line-height: 1.5; }
+.guia__empezar li { margin: 4px 0; }
+.guia__fuente { margin: 12px 0 0; color: var(--muted); font-size: 11px; line-height: 1.4; }
+.guia__pronto-aviso { margin: 0 0 6px; padding: 9px 11px; border-left: 3px solid var(--mustard); background: var(--mostaza-15); font-size: 12px; line-height: 1.45; }
+.guia__pronto-razon { margin: 0 0 12px; color: var(--muted); font-size: 11px; line-height: 1.45; }
+.guia__nav { display: flex; gap: 10px; margin-top: 14px; }
+.guia__nav .button { flex: 1 1 auto; min-height: 44px; }
+.guia__nav .button[disabled] { opacity: .45; cursor: not-allowed; }
+.guia__intro { margin: 0 0 12px; color: var(--muted); font-size: 12px; line-height: 1.45; }
+.guia__resumen-bloque { margin-bottom: 16px; }
+.guia__resumen-bloque h3 { margin: 0 0 6px; font: 700 15px/1.3 var(--font-display); }
+.guia__resumen-bloque p { margin: 0 0 10px; font-size: 13px; line-height: 1.5; }
+.guia__resumen-bloque .button { min-height: 44px; }
 
 /* P1.6 · el diálogo de confirmación (ítem 8a): el mismo tono que la guía,
    con tokens de marca y objetivos táctiles de 44 px. Es el único patrón de

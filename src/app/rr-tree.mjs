@@ -6,6 +6,7 @@ import { createDatosView } from './datos-view.mjs';
 import { confirmar } from './confirmar.mjs';
 import {
   BANDERAS_PREFS,
+  PASO_GUIA_MAXIMO,
   PREFERENCIAS_POR_DEFECTO,
   escribirPreferencias,
   fijarOverrideSesion,
@@ -33,6 +34,7 @@ import {
 import {
   PISO_LECTURA_MAPA_FONDO,
   PISO_LECTURA_MOVIL,
+  esMovil,
   pisoLecturaMapaVigente,
 } from '../core/zoom.mjs';
 
@@ -1136,12 +1138,41 @@ function abrirAjustes() {
  * siempre abre) de la **automática** (la que se abriría sola la primera
  * vez): la automática respeta la preferencia `guiaVista`. En modo seguro el
  * override la deja en `true`, así que la guía automática **no** se abre.
+ *
+ * El módulo de la guía (`src/app/guia.mjs`) se carga con `await import()`:
+ * es un módulo **nuevo** y el presupuesto de la fase es que **ningún módulo
+ * nuevo entre en el camino de la primera pintura** (§4.2). Es **código**, no
+ * datos: no pide nada por la red y la guía abre sin conexión.
  */
-function abrirGuia(automatica = false) {
+async function abrirGuia(automatica = false) {
   if (automatica && !puedeAbrirGuiaAuto()) return false;
   const dialogo = $('[data-help-dialog]');
   if (!dialogo) return false;
+  if (dialogo.open) return false;      // ← la línea que faltaba (InvalidStateError)
+  try {
+    await cargarGuia();
+  } catch {
+    // Si el módulo no llega (una caché vieja, un fichero que no se sirvió),
+    // la guía **no** se abre: se avisa y no queda una promesa sin cumplir.
+    notify('No se pudo abrir la guía.');
+    return false;
+  }
+  if (dialogo.open) return false;      // alguien la abrió mientras cargaba
+  const guardado = pasoGuardado();
+  // Si la guía ya se terminó (el paso guardado es el último), se abre desde
+  // el principio: no queda nada que «continuar».
+  const total = totalPasosGuia();
+  pasoGuia = guardado > 0 && guardado < total ? guardado : 1;
+  try {
+    pintarGuia();
+    pintarBotonGuia();
+  } catch {
+    notify('No se pudo abrir la guía.');
+    return false;
+  }
   dialogo.showModal();
+  // Al abrir, el foco entra en el diálogo, en la pestaña activa.
+  pestanaActiva()?.focus();
   return true;
 }
 
@@ -1172,12 +1203,288 @@ function bindAjustes() {
     estadoAjustes(guardado ? 'Guardado en este navegador' : 'Este navegador no dejó guardar el cambio');
     avisarPreferencias({ ...preferenciasVigentes(), [bandera]: siguiente, motivo: 'interruptor' });
   });
-  // Al cerrar la guía queda marcada como vista: la guía automática no vuelve
-  // a abrirse sola (P1.11). En modo seguro no se escribe nada.
-  $('[data-help-dialog]')?.addEventListener('close', () => {
-    if (overrideSeguro) return;
-    if (marcarGuiaVista()) avisarPreferencias({ ...preferenciasVigentes(), guiaVista: true });
+  // El cierre de la guía (guardar el paso, marcar la guía como vista y
+  // devolver el foco al botón «Guía») está en `bindGuia()`.
+}
+
+// ─────────────────────────────────────────────────────────────────────────
+// Bloque 2 · la guía «Qué es esto» como manual (fase 2 · ítem 72)
+// ─────────────────────────────────────────────────────────────────────────
+//
+// La guía es **modal** (`<dialog>` + `showModal()`): con el diálogo abierto
+// el resto de la app queda inerte, y en 390 px eso hace la app inutilizable.
+// Por eso **no** es «un modal de diez pasos abierto encima del mapa»: para
+// usar el mapa **se cierra**, y la app **recuerda por dónde ibas** (el
+// campo `guiaPaso`, ítem 92).
+//
+// El texto de los diez pasos **no** está aquí: es dato, y vive en
+// `src/app/guia.mjs` (que se carga con `await import()`, §4.2).
+
+const dialogoGuia = $('[data-help-dialog]');
+
+/** El módulo de la guía, cuando ya se cargó (una sola vez). */
+let moduloGuia = null;
+
+/** El paso en el que se está (de 1 a 10). */
+let pasoGuia = 1;
+
+/**
+ * Carga el módulo de la guía (una sola vez).
+ *
+ * Va con `await import()` a propósito: es un módulo **nuevo** y el
+ * presupuesto de la fase es que **ningún módulo nuevo entre en el camino de
+ * la primera pintura** (§4.2). Es **código**, no datos: la guía abre sin
+ * conexión.
+ */
+async function cargarGuia() {
+  if (!moduloGuia) moduloGuia = await import('./guia.mjs');
+  return moduloGuia;
+}
+
+/** El paso guardado (1 a M), o `0` si la guía no empezó. */
+function pasoGuardado() {
+  const paso = Number(preferenciasVigentes().guiaPaso);
+  return Number.isInteger(paso) && paso >= 1 && paso <= PASO_GUIA_MAXIMO ? paso : 0;
+}
+
+/** Cuántos pasos tiene la guía (`M`). */
+function totalPasosGuia() {
+  return moduloGuia?.TOTAL_PASOS_GUIA ?? 0;
+}
+
+/**
+ * Pinta el botón «Guía»: «Guía» si la guía no empezó y «Continuar (paso N
+ * de M)» si quedó a medias. El número de pasos **se calcula**: no está
+ * escrito a mano en ningún sitio.
+ */
+function pintarBotonGuia() {
+  const boton = $('[data-action="help"]');
+  if (!boton) return;
+  const total = totalPasosGuia();
+  const paso = pasoGuardado();
+  // «Continuar (paso N de M)» **si quedó a medias**: si ya se leyó el último
+  // paso, no queda nada que continuar y el botón vuelve a decir «Guía».
+  boton.textContent = paso > 0 && total > 0 && paso < total ? `Continuar (paso ${paso} de ${total})` : 'Guía';
+}
+
+/** La pestaña activa de la guía (el botón, no el panel). */
+function pestanaActiva() {
+  return $$('[data-guia-pestana]', dialogoGuia).find((boton) => boton.getAttribute('aria-selected') === 'true') ?? null;
+}
+
+/** Cambia de pestaña («Qué es esto» / «Cómo se usa»). */
+function cambiarPestanaGuia(nombre) {
+  for (const boton of $$('[data-guia-pestana]', dialogoGuia)) {
+    const activo = boton.dataset.guiaPestana === nombre;
+    boton.setAttribute('aria-selected', String(activo));
+    boton.tabIndex = activo ? 0 : -1;
+    const panel = document.getElementById(boton.getAttribute('aria-controls'));
+    if (panel) panel.hidden = !activo;
+  }
+}
+
+/** Escribe el paso en el que se quedó (en modo seguro no se escribe nada). */
+function guardarPasoGuia(paso) {
+  if (overrideSeguro) return false;
+  return escribirPreferencias({ guiaPaso: paso });
+}
+
+/** Cambia de paso: lo pinta y lo recuerda. */
+function irAPaso(numero, { guardar = true } = {}) {
+  const total = totalPasosGuia();
+  if (!total) return 0;
+  const paso = Math.min(Math.max(1, Math.round(numero)), total);
+  pasoGuia = paso;
+  if (guardar) guardarPasoGuia(paso);
+  pintarGuia();
+  pintarBotonGuia();
+  return paso;
+}
+
+/** Pinta el índice de los diez pasos. */
+function pintarIndiceGuia() {
+  const lista = $('[data-guia-pasos]', dialogoGuia);
+  if (!lista || !moduloGuia) return;
+  const { PASOS_GUIA, ROTULO_PRONTO, pasoEstaListo } = moduloGuia;
+  lista.replaceChildren(...PASOS_GUIA.map((paso, indice) => {
+    const item = document.createElement('li');
+    item.className = 'guia__paso-item';
+    const boton = document.createElement('button');
+    boton.type = 'button';
+    boton.className = 'guia__paso-btn';
+    boton.textContent = `${indice + 1}. ${paso.titulo}`;
+    if (!pasoEstaListo(paso)) {
+      // Un paso que todavía no llega se rotula «Pronto» (D7): el **número**
+      // de fase no se escribe nunca.
+      const aviso = document.createElement('span');
+      aviso.className = 'guia__pronto';
+      aviso.textContent = ROTULO_PRONTO;
+      boton.append(' ', aviso);
+    }
+    if (indice + 1 === pasoGuia) {
+      boton.setAttribute('aria-current', 'step');
+      item.classList.add('is-actual');
+    }
+    item.append(boton);
+    return item;
+  }));
+}
+
+/** Pinta el cuerpo del paso abierto. */
+function pintarCuerpoGuia() {
+  const cuerpo = $('[data-guia-paso]', dialogoGuia);
+  if (!cuerpo || !moduloGuia) return;
+  const { PASOS_GUIA, TEXTO_PRONTO, pasoEstaListo, textoDeFuentes } = moduloGuia;
+  const paso = PASOS_GUIA[pasoGuia - 1];
+  cuerpo.replaceChildren();
+  if (!paso) return;
+  const titulo = document.createElement('h3');
+  titulo.className = 'guia__titulo';
+  titulo.textContent = paso.titulo;
+  cuerpo.append(titulo);
+  if (!pasoEstaListo(paso)) {
+    // «Lo preparamos…» y **siempre con su razón debajo** (D7): un rótulo de
+    // estado sin razón suena a app rota.
+    const aviso = document.createElement('p');
+    aviso.className = 'guia__pronto-aviso';
+    aviso.textContent = TEXTO_PRONTO;
+    const razon = document.createElement('p');
+    razon.className = 'guia__pronto-razon';
+    razon.textContent = paso.motivoPronto ?? '';
+    cuerpo.append(aviso, razon);
+  }
+  for (const [etiqueta, texto] of [
+    ['Qué es', paso.queEs],
+    ['Qué hace', paso.queHace],
+    ['Para qué lo usa RR', paso.paraQueLoUsaRR],
+  ]) {
+    const linea = document.createElement('p');
+    linea.className = 'guia__linea';
+    const fuerte = document.createElement('strong');
+    fuerte.textContent = `${etiqueta}. `;
+    linea.append(fuerte, document.createTextNode(texto ?? ''));
+    cuerpo.append(linea);
+  }
+  const cuando = document.createElement('p');
+  cuando.className = 'guia__cuando';
+  cuando.textContent = paso.paraCuando ?? '';
+  cuerpo.append(cuando);
+  if (Array.isArray(paso.porDondeEmpezar) && paso.porDondeEmpezar.length) {
+    const bloque = document.createElement('div');
+    bloque.className = 'guia__empezar';
+    const cabecera = document.createElement('h4');
+    cabecera.textContent = 'Por dónde empezar';
+    const lista = document.createElement('ul');
+    for (const item of paso.porDondeEmpezar) {
+      const fila = document.createElement('li');
+      fila.textContent = `${item.titulo}: ${item.texto}`;
+      lista.append(fila);
+    }
+    bloque.append(cabecera, lista);
+    cuerpo.append(bloque);
+  }
+  const fuente = document.createElement('p');
+  fuente.className = 'guia__fuente';
+  fuente.textContent = `Fuente: ${textoDeFuentes(paso)}`;
+  cuerpo.append(fuente);
+}
+
+/** Pinta la pestaña «Cómo se usa» con el resumen corto (de los datos). */
+function pintarResumenGuia() {
+  const panel = $('[data-guia-panel="como-se-usa"]', dialogoGuia);
+  if (!panel || !moduloGuia) return;
+  const { PASOS_GUIA } = moduloGuia;
+  const resumen = panel.querySelector('[data-guia-resumen]');
+  if (!resumen) return;
+  resumen.replaceChildren();
+  const entrada = document.createElement('p');
+  entrada.className = 'guia__intro';
+  entrada.textContent = 'El resumen corto. Cada botón está explicado en su paso, dentro de «Qué es esto».';
+  resumen.append(entrada);
+  for (const numero of [3, 7]) {
+    const paso = PASOS_GUIA[numero - 1];
+    if (!paso) continue;
+    const bloque = document.createElement('div');
+    bloque.className = 'guia__resumen-bloque';
+    const titulo = document.createElement('h3');
+    titulo.textContent = paso.titulo;
+    const texto = document.createElement('p');
+    texto.textContent = paso.queHace;
+    const boton = document.createElement('button');
+    boton.type = 'button';
+    boton.className = 'button button-outline button-small';
+    boton.textContent = `Ir al paso ${numero}`;
+    boton.addEventListener('click', () => {
+      cambiarPestanaGuia('que-es-esto');
+      irAPaso(numero);
+    });
+    bloque.append(titulo, texto, boton);
+    resumen.append(bloque);
+  }
+}
+
+/** Pinta la guía entera: el índice, el paso abierto y el resumen. */
+function pintarGuia() {
+  if (!moduloGuia) return;
+  pintarIndiceGuia();
+  pintarCuerpoGuia();
+  pintarResumenGuia();
+  const total = totalPasosGuia();
+  const anterior = $('[data-guia-nav="anterior"]', dialogoGuia);
+  const siguiente = $('[data-guia-nav="siguiente"]', dialogoGuia);
+  if (anterior) anterior.disabled = pasoGuia <= 1;
+  if (siguiente) {
+    siguiente.disabled = pasoGuia >= total;
+    siguiente.textContent = pasoGuia >= total ? 'Último paso' : 'Siguiente paso';
+  }
+}
+
+/** Engancha la guía: pestañas, navegador de pasos y cierre. */
+function bindGuia() {
+  if (!dialogoGuia) return;
+  $$('[data-guia-pestana]', dialogoGuia).forEach((boton) => {
+    boton.addEventListener('click', () => cambiarPestanaGuia(boton.dataset.guiaPestana));
   });
+  $('[data-guia-pasos]', dialogoGuia)?.addEventListener('click', (event) => {
+    const boton = event.target.closest('button');
+    if (!boton) return;
+    const botones = $$('button', $('[data-guia-pasos]', dialogoGuia));
+    const indice = botones.indexOf(boton);
+    if (indice < 0) return;
+    irAPaso(indice + 1);
+  });
+  $('[data-guia-nav="anterior"]', dialogoGuia)?.addEventListener('click', () => irAPaso(pasoGuia - 1));
+  $('[data-guia-nav="siguiente"]', dialogoGuia)?.addEventListener('click', () => irAPaso(pasoGuia + 1));
+  dialogoGuia.addEventListener('close', () => {
+    // Al cerrar se recuerda el paso en el que se quedó (nunca se borra
+    // salvo al restablecer las preferencias) y el foco vuelve al botón
+    // «Guía».
+    if (!overrideSeguro) {
+      guardarPasoGuia(pasoGuia);
+      if (marcarGuiaVista()) avisarPreferencias({ ...preferenciasVigentes(), guiaVista: true });
+    }
+    pintarBotonGuia();
+    $('[data-action="help"]')?.focus();
+  });
+}
+
+/**
+ * El gatillo de la apertura automática (§4.3 · D8): **cuatro** condiciones.
+ *
+ * · el ancho es de móvil (≤ 760 px): en escritorio **nunca**;
+ * · la guía no se ha visto todavía (o el modo seguro la tiene apagada);
+ * · la persona está en el mapa (sin enlace profundo);
+ * · no hay otro `<dialog>` abierto.
+ */
+function quizásAbrirGuiaAlArrancar() {
+  if (!esMovil(window.innerWidth || 0)) return false;   // ≤ 760 px
+  if (!puedeAbrirGuiaAuto()) return false;              // ya la vio, o modo seguro
+  const hash = String(location.hash || '');
+  if (!(hash === '' || hash === '#top')) return false;   // la persona tiene que estar en el mapa
+  if (document.querySelector('dialog[open]')) return false;  // hay otro diálogo abierto
+  // `abrirGuia` no rechaza nunca (los fallos se avisan en pantalla): este
+  // `catch` es solo la red de seguridad del arranque.
+  return Promise.resolve(abrirGuia(true)).catch(() => false);
 }
 
 function bindActions() {
@@ -1264,6 +1571,7 @@ function bindActions() {
   inspector.querySelector('.inspector-head').addEventListener('lostpointercapture', () => { inspectorDrag = null; });
   $('[data-action="help"]').addEventListener('click', () => abrirGuia(false));
   bindAjustes();
+  bindGuia();
   $$('[data-filter]').forEach((select) => select.addEventListener('change', () => { state.filters[select.dataset.filter] = select.value; render(); }));
   const lineSelect = $('[data-filter="line"]');
   state.graph.nodes.filter((node) => node.type === 'line').forEach((node) => {
@@ -1395,3 +1703,20 @@ function applyHashRoute() {
 }
 window.addEventListener('hashchange', applyHashRoute);
 applyHashRoute();
+
+// El gatillo de la guía automática (§4.3 · D8): se dispara **una sola vez**
+// al arrancar —no se engancha al `hashchange`: ir y volver al mapa
+// reabriría la guía dentro de la misma sesión— y solo si se cumplen las
+// **cuatro** condiciones (móvil · guía no vista · ruta del mapa · ningún
+// diálogo abierto). En escritorio **nunca**.
+quizásAbrirGuiaAlArrancar();
+
+// El botón «Guía» dice «Continuar (paso N de M)» si la guía quedó a medias.
+// Para saber M hace falta el módulo de la guía, que **no** se carga en la
+// camino de la primera pintura (§4.2): si no hay paso guardado, el botón
+// dice «Guía» y no hace falta cargarlo.
+if (pasoGuardado() > 0) {
+  setTimeout(() => {
+    cargarGuia().then(pintarBotonGuia).catch(() => { /* la guía se podrá abrir igual */ });
+  }, 0);
+}

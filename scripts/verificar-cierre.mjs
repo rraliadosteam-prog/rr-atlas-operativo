@@ -18,6 +18,7 @@ import { chromium } from 'playwright-core';
 import { createServer } from 'node:http';
 import { readFile, mkdir, writeFile } from 'node:fs/promises';
 import { resolve, extname } from 'node:path';
+import { CLAVE_PREFS, VERSION_PREFS } from '../src/core/prefs.mjs';
 
 const RAIZ = resolve(import.meta.dirname, '..');
 const DIST = resolve(RAIZ, 'dist');
@@ -280,6 +281,28 @@ for (const medida of ANCHOS) {
     hasTouch: medida.ancho < 900,
     isMobile: medida.ancho < 900,
     deviceScaleFactor: 1,
+  });
+  // La guía «Qué es esto» se abre **sola** la primera vez en móvil (fase 2 ·
+  // ítem 72) y es **modal**: con el diálogo abierto el resto de la app no
+  // se toca. Aquí se mide la app, no el diálogo: se marca la guía como vista
+  // antes de cargar.
+  await context.addInitScript(({ clave, valor }) => {
+    try {
+      window.localStorage.setItem(clave, valor);
+    } catch {
+      /* sin almacenamiento no hay guía automática: la puerta lo dirá */
+    }
+  }, {
+    clave: CLAVE_PREFS,
+    valor: JSON.stringify({
+      version: VERSION_PREFS,
+      modoPaso: true,
+      legibilidad: true,
+      copiador: true,
+      guiaVista: true,
+      guiaPaso: 0,
+      avisosVistos: [],
+    }),
   });
 
   // 1. Mapa vivo

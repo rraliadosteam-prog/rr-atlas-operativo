@@ -86,7 +86,7 @@ after(async () => {
   if (profile) await rm(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
 });
 
-async function openPage(width, seed = null, query = '') {
+async function openPage(width, seed = null, query = '', { guiaVista = true } = {}) {
   const { targetId } = await send('Target.createTarget', { url: 'about:blank' });
   const { sessionId } = await send('Target.attachToTarget', { targetId, flatten: true });
   const evaluate = async (expression) => {
@@ -101,6 +101,20 @@ async function openPage(width, seed = null, query = '') {
   await send('Emulation.setDeviceMetricsOverride', { width, height: width < 761 ? 844 : 1000, deviceScaleFactor: 1, mobile: width < 761 }, sessionId);
   await send('Storage.clearDataForOrigin', { origin, storageTypes: 'all' }, sessionId);
   if (seed) await send('Page.addScriptToEvaluateOnNewDocument', { source: `localStorage.setItem('rr-atlas-arbol-v2', ${JSON.stringify(seed)})` }, sessionId);
+  // La guía se abre **sola** la primera vez en móvil (fase 2 · ítem 72) y es
+  // modal: con el diálogo abierto el resto de la app no se toca. Las
+  // pruebas del mapa arrancan con «ya vi la guía» puesto, para poder medir
+  // el lienzo. La guía tiene sus propias pruebas (abajo).
+  if (guiaVista && width < 761) {
+    // El JSON va **como texto**: `JSON.stringify` de un texto es el texto
+    // entre comillas (si no, el script de la página guardaría un objeto).
+    const preferencias = JSON.stringify({
+      modoPaso: true, legibilidad: true, copiador: true, guiaVista: true, guiaPaso: 0, avisosVistos: [], version: 1,
+    });
+    await send('Page.addScriptToEvaluateOnNewDocument', {
+      source: `localStorage.setItem('rr-atlas:prefs:v1', ${JSON.stringify(preferencias)})`,
+    }, sessionId);
+  }
   await send('Page.navigate', { url: `${origin}${query}` }, sessionId);
   for (let attempt = 0; attempt < 100; attempt++) {
     if (await evaluate(`!!document.querySelector('.node-card')`)) break;
@@ -350,9 +364,78 @@ test('Ajustes: el diálogo abre, los cuatro interruptores se tocan y se guardan'
     assert.equal(await page.evaluate(`document.querySelector('[data-ajustes]').open`), false, '«Listo» cierra el diálogo');
     await page.click('[data-action="ajustes"]');
     await page.click('[data-ajustes-fabrica]');
-    assert.equal(await page.evaluate(`localStorage.getItem('rr-atlas:prefs:v1')`), null, '«Volver a los valores de fábrica» borra la clave');
+    const restaurado = await page.evaluate(`localStorage.getItem('rr-atlas:prefs:v1')`);
+    assert.ok(restaurado !== null, '«Volver a los valores de fábrica» reescribe la clave');
+    assert.equal(JSON.parse(restaurado).modoPaso, true, 'Los interruptores vuelven al valor de fábrica');
+    assert.equal(JSON.parse(restaurado).guiaVista, true, 'Restablecer no des-ve la guía (si la borrara, se reabriría sola)');
     assert.equal(await page.evaluate(`document.querySelector('[data-pref="modoPaso"]').getAttribute('aria-checked')`), 'true', 'Los interruptores vuelven al valor de fábrica');
   } finally { await page.close(); }
+});
+
+// Bloque 2 · la guía «Qué es esto» como manual (fase 2 · ítem 72). La guía
+// es **modal** (`<dialog>` + `showModal()`) y se abre **sola** la primera
+// vez en móvil; en escritorio **nunca**. Al cerrar, la app recuerda el paso
+// (el campo `guiaPaso`) y el botón «Guía» lo dice.
+const esperarGuia = async (page, abierto, intentos = 80) => {
+  for (let intento = 0; intento < intentos; intento++) {
+    const estado = await page.evaluate(`!!document.querySelector('[data-help-dialog]')?.open`);
+    if (estado === abierto) return estado;
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  }
+  return page.evaluate(`!!document.querySelector('[data-help-dialog]')?.open`);
+};
+
+test('La guía se abre sola la primera vez en móvil y no en escritorio (ítem 72)', async () => {
+  const movil = await openPage(390, null, '', { guiaVista: false });
+  try {
+    assert.equal(await esperarGuia(movil, true), true, 'En móvil la guía se abre sola');
+    assert.equal(await movil.evaluate(`document.querySelectorAll('[data-guia-pasos] button').length`), 10, 'La guía tiene los diez pasos');
+    assert.equal(await movil.evaluate(`document.querySelector('[data-guia-paso] .guia__titulo').textContent`), 'Qué es RR', 'Abre en el primer paso');
+    assert.equal(await movil.evaluate(`document.querySelector('[data-guia-pestana="que-es-esto"]').getAttribute('aria-selected')`), 'true', 'Abre en la pestaña «Qué es esto»');
+    // En 390 px los botones de la guía miden 44 px o más (ítem 72).
+    const botones = await movil.evaluate(`[...document.querySelectorAll('[data-help-dialog] button')].filter(b => b.getBoundingClientRect().width > 0).map(b => ({ texto: (b.textContent || '').trim().slice(0, 16), ancho: Math.round(b.getBoundingClientRect().width), alto: Math.round(b.getBoundingClientRect().height) }))`);
+    assert.ok(botones.length >= 13, `La guía tiene sus botones: ${JSON.stringify(botones)}`);
+    assert.ok(botones.every((boton) => boton.alto >= 44), `Los botones miden 44 px o más: ${JSON.stringify(botones)}`);
+    const caja = await movil.evaluate(`(() => { const r = document.querySelector('[data-help-dialog]').getBoundingClientRect(); return { w: Math.round(r.width), top: Math.round(r.top), left: Math.round(r.left) }; })()`);
+    assert.ok(caja.w <= 390 - 20, `El diálogo cabe en 390 px: ${JSON.stringify(caja)}`);
+    assert.ok(caja.left >= 0, 'El diálogo no se sale por la izquierda');
+    // Avanza dos pasos y ciérrala: la app recuerda por dónde ibas.
+    await movil.click('[data-guia-nav="siguiente"]');
+    await movil.click('[data-guia-nav="siguiente"]');
+    await movil.evaluate(`document.querySelector('[data-help-dialog]').close()`);
+    assert.equal(await movil.evaluate(`document.querySelector('[data-action="help"]').textContent`), 'Continuar (paso 3 de 10)', 'El botón dice «Continuar (paso N de M)»');
+    assert.equal(await movil.evaluate(`JSON.parse(localStorage.getItem('rr-atlas:prefs:v1')).guiaPaso`), 3, 'El paso se recuerda al cerrar');
+    // Se vuelve a la guía: abre en el paso en el que se quedó.
+    await movil.click('[data-action="help"]');
+    assert.equal(await esperarGuia(movil, true), true, 'La guía se abre otra vez');
+    assert.equal(await movil.evaluate(`document.querySelector('[data-guia-paso] .guia__titulo').textContent`), 'El mapa de la empresa: qué hace cada botón', 'La guía vuelve al paso en el que se quedó');
+    // Al terminar los diez pasos no queda nada que continuar: el botón
+    // vuelve a decir «Guía» y la guía se abre desde el principio.
+    await movil.evaluate(`document.querySelectorAll('[data-guia-pasos] button')[9].click()`);
+    await movil.evaluate(`document.querySelector('[data-help-dialog]').close()`);
+    assert.equal(await movil.evaluate(`document.querySelector('[data-action="help"]').textContent`), 'Guía', 'Al terminar, el botón vuelve a decir «Guía»');
+    await movil.click('[data-action="help"]');
+    assert.equal(await esperarGuia(movil, true), true, 'La guía se abre otra vez');
+    assert.equal(await movil.evaluate(`document.querySelector('[data-guia-paso] .guia__titulo').textContent`), 'Qué es RR', 'Al terminar, la guía se abre desde el principio');
+  } finally { await movil.close(); }
+
+  const escritorio = await openPage(1280, null, '', { guiaVista: false });
+  try {
+    assert.equal(await esperarGuia(escritorio, false), false, 'En escritorio la guía no se abre sola');
+  } finally { await escritorio.close(); }
+});
+
+test('Modo seguro en móvil: la guía no se abre sola y no escribe nada (5B)', async () => {
+  const movil = await openPage(390, null, '?atlas=seguro', { guiaVista: false });
+  try {
+    assert.equal(await esperarGuia(movil, false), false, 'En modo seguro la guía no se abre sola (ni en móvil)');
+    assert.equal(await movil.evaluate(`localStorage.getItem('rr-atlas:prefs:v1')`), null, 'El modo seguro no escribe nada en el navegador');
+    // Si la persona la abre a mano y la cierra, tampoco se escribe nada.
+    await movil.click('[data-action="help"]');
+    assert.equal(await esperarGuia(movil, true), true, 'La guía se puede abrir a mano');
+    await movil.evaluate(`document.querySelector('[data-help-dialog]').close()`);
+    assert.equal(await movil.evaluate(`localStorage.getItem('rr-atlas:prefs:v1')`), null, 'Abrir y cerrar la guía en modo seguro no guarda ni el paso ni que ya se vio');
+  } finally { await movil.close(); }
 });
 
 test('Modo seguro: ?atlas=seguro avisa, no escribe nada y no toca la legibilidad', async () => {

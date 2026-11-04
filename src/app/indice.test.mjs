@@ -66,8 +66,10 @@ test('el campo de búsqueda dice «Buscar en toda la empresa»', () => {
 
 test('el panel «Todo lo que hay» tiene su cabecera y su lista de grupos', () => {
   // El marcado es el que escribe la spec: `<section class="indice"
-  // data-indice-panel aria-label="Todo lo que hay">`.
-  assert.match(HTML, /<section class="indice[^"]*" data-indice-panel aria-label="Todo lo que hay">/);
+  // data-indice-panel="todo-lo-que-hay" aria-label="Todo lo que hay">`.
+  // El par (data-indice-panel, todo-lo-que-hay) es el que la puerta de
+  // cobertura (M2) busca en la guía.
+  assert.match(HTML, /<section class="indice[^"]*" data-indice-panel="todo-lo-que-hay" aria-label="Todo lo que hay">/);
   assert.match(HTML, /<h2[^>]*>Todo lo que hay<\/h2>/);
   assert.match(HTML, /class="indice__cifra" data-indice-cifra>/);
   assert.match(HTML, /class="indice__nota" data-indice-nota>/);

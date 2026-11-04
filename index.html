@@ -325,9 +325,9 @@
              la empresa, agrupadas por tipo. Los números los rellena el
              código (nada de inventario escrito a mano). El marcado es el
              que escribe la especificación: `<section class="indice"
-             data-indice-panel aria-label="Todo lo que hay">` con su cabecera
-             y su lista de grupos. -->
-        <section class="indice datos-panel datos-panel--ancho" data-indice-panel aria-label="Todo lo que hay">
+             data-indice-panel="todo-lo-que-hay" aria-label="Todo lo que hay">`
+             con su cabecera y su lista de grupos. -->
+        <section class="indice datos-panel datos-panel--ancho" data-indice-panel="todo-lo-que-hay" aria-label="Todo lo que hay">
           <header class="indice__cabecera">
             <h2 class="datos-panel__titulo">Todo lo que hay</h2>
             <p class="indice__cifra" data-indice-cifra>—</p>
@@ -376,8 +376,40 @@
 
     <footer class="footer"><span>RR ALIADOS · Atlas operativo</span><span>Edición local · se guarda en este navegador</span></footer>
     <div class="toast" data-toast role="status" aria-live="polite" hidden></div>
-    <dialog class="help-dialog" data-help-dialog>
-      <form method="dialog"><div class="dialog-head"><div><span class="eyebrow">Cómo usarlo</span><h2>Mapa editable, sin secretos</h2></div><button class="icon-button" value="cancel" type="submit" aria-label="Cerrar guía">×</button></div><ul><li>Arrastra un nodo; el historial toma la instantánea antes del movimiento.</li><li>Usa el manejador ◇ para conectar arrastrando, o <strong>Enlazar</strong> desde el editor.</li><li>Doble clic en el título para editar en línea. Shift permite multiselección.</li><li><strong>Supr</strong> elimina; <strong>Ctrl/Cmd+Z</strong> deshace; <strong>Ctrl/Cmd+Shift+Z</strong> rehace.</li><li><strong>F</strong> encuadra, <strong>/</strong> enfoca búsqueda y las flechas mueven el foco.</li><li>Exporta JSON versionado antes de compartir. Restaurar original descarta cambios locales.</li></ul><button class="button button-primary" value="cancel" type="submit">Entendido</button></form>
+    <dialog class="help-dialog" data-help-dialog aria-labelledby="guia-titulo">
+      <!-- Fase 2 · ítem 72 · la guía como manual: dos pestañas («Qué es
+           esto» por defecto y «Cómo se usa») y un navegador de diez pasos.
+           El texto de los pasos NO vive aquí: lo pone `src/app/guia.mjs`
+           (que es dato) desde `src/app/rr-tree.mjs`. -->
+      <form method="dialog" class="guia">
+        <div class="dialog-head">
+          <div>
+            <span class="eyebrow">Qué es esto</span>
+            <h2 id="guia-titulo">La guía del Atlas, paso a paso</h2>
+          </div>
+          <button class="icon-button" value="cancel" type="submit" aria-label="Cerrar guía">×</button>
+        </div>
+        <div class="guia__pestanas" role="tablist" aria-label="Las dos secciones de la guía">
+          <button class="guia__pestana" type="button" role="tab" id="guia-pestana-que-es-esto" data-guia-pestana="que-es-esto" aria-selected="true" aria-controls="guia-panel-que-es-esto">Qué es esto</button>
+          <button class="guia__pestana" type="button" role="tab" id="guia-pestana-como-se-usa" data-guia-pestana="como-se-usa" aria-selected="false" aria-controls="guia-panel-como-se-usa" tabindex="-1">Cómo se usa</button>
+        </div>
+        <div class="guia__panel" id="guia-panel-que-es-esto" role="tabpanel" aria-labelledby="guia-pestana-que-es-esto" tabindex="0" data-guia-panel="que-es-esto">
+          <!-- El índice de los diez pasos y el paso abierto. Los dos los
+               pinta `src/app/rr-tree.mjs` a partir de `PASOS_GUIA`. -->
+          <ol class="guia__pasos" data-guia-pasos></ol>
+          <div class="guia__paso" data-guia-paso aria-live="polite"></div>
+          <div class="guia__nav">
+            <button class="button button-outline" type="button" data-guia-nav="anterior">Anterior</button>
+            <button class="button button-primary" type="button" data-guia-nav="siguiente">Siguiente paso</button>
+          </div>
+        </div>
+        <div class="guia__panel" id="guia-panel-como-se-usa" role="tabpanel" aria-labelledby="guia-pestana-como-se-usa" tabindex="0" data-guia-panel="como-se-usa" hidden>
+          <!-- El resumen corto lo pinta `src/app/rr-tree.mjs` con los datos
+               de `src/app/guia.mjs` (pasos 3 y 7): **todo** el texto de la
+               guía vive en el módulo, no en el HTML. -->
+          <div data-guia-resumen></div>
+        </div>
+      </form>
     </dialog>
 
     <!-- P1.6 · un solo <dialog> de confirmación (ítem 8a): el patrón que
