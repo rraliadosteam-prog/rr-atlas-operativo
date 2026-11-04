@@ -16,7 +16,7 @@
     "semillas:estado": "node scripts/actualizar-estado-semillas.mjs",
     "fixture:flujos": "node scripts/generar-fixture-flujos.mjs",
     "carriles:extraer": "node scripts/extraer-carriles.mjs",
-    "check": "for f in $(find src scripts -name '*.mjs' -print); do node --check \"$f\" || exit 1; done; npm test && npm run build && npm run verificar:cierre:final",
+    "check": "for f in $(find src scripts -name '*.mjs' -print); do node --check \"$f\" || exit 1; done; npm test && npm run build && npm run verificar:cobertura && npm run verificar:avisos && npm run verificar:cierre:final",
     "verificar:bpmn-edicion": "node scripts/verificar-bpmn-edicion.mjs",
     "verificar:guia": "node scripts/verificar-guia-bpmn.mjs",
     "verificar:pantalla": "node scripts/verificar-pantalla-completa.mjs",
@@ -26,6 +26,8 @@
     "verificar:movil": "node scripts/verificar-movil.mjs",
     "verificar:qa-final": "node scripts/verificar-qa-final.mjs",
     "verificar:tactil": "node scripts/verificar-tactil.mjs",
+    "verificar:cobertura": "node scripts/verificar-cobertura.mjs",
+    "verificar:avisos": "node scripts/verificar-avisos.mjs",
     "verificar:cierre:final": "node scripts/verificar-cierre-final.mjs"
   },
   "dependencies": {

@@ -1,0 +1,187 @@
+{
+  "generadoEn": "2026-11-04T21:27:17.742Z",
+  "commit": "ceeec6512c948c408adc385b4bafee802ca42546",
+  "fecha": "2026-11-04",
+  "puerta": "verificar:avisos",
+  "modo": "modo: aviso",
+  "bloquea": false,
+  "base": "origin/main",
+  "ok": false,
+  "sinMirar": false,
+  "sinCubrir": [
+    {
+      "archivo": "src/bpmn/leyenda.mjs",
+      "fecha": "2026-11-02"
+    },
+    {
+      "archivo": "src/bpmn/rr-renderer.mjs",
+      "fecha": "2026-11-02"
+    },
+    {
+      "archivo": "src/bpmn/rr-theme.mjs",
+      "fecha": "2026-11-02"
+    },
+    {
+      "archivo": "src/bpmn/seeds/alianzas_como_nace_una_alianza.bpmn",
+      "fecha": "2026-11-02"
+    },
+    {
+      "archivo": "src/bpmn/seeds/clientes_que_pasa_despues_de_entregar.bpmn",
+      "fecha": "2026-11-02"
+    },
+    {
+      "archivo": "src/bpmn/seeds/clientes_que_pasa_despues_de_que_firman.bpmn",
+      "fecha": "2026-11-02"
+    },
+    {
+      "archivo": "src/bpmn/seeds/desarrollo_como_llega_un_producto_de_software_a_produccion.bpmn",
+      "fecha": "2026-11-02"
+    },
+    {
+      "archivo": "src/bpmn/seeds/deuda-modelado.json",
+      "fecha": "2026-11-02"
+    },
+    {
+      "archivo": "src/bpmn/seeds/finanzas_como_entra_un_peso_a_la_cuenta.bpmn",
+      "fecha": "2026-11-02"
+    },
+    {
+      "archivo": "src/bpmn/seeds/finanzas_como_entra_y_se_sale_la_plata.bpmn",
+      "fecha": "2026-11-02"
+    },
+    {
+      "archivo": "src/bpmn/seeds/finanzas_como_se_le_paga_a_alguien.bpmn",
+      "fecha": "2026-11-02"
+    },
+    {
+      "archivo": "src/bpmn/seeds/finanzas_la_quincena.bpmn",
+      "fecha": "2026-11-02"
+    },
+    {
+      "archivo": "src/bpmn/seeds/gobierno_como_se_gobierna_la_documentacion.bpmn",
+      "fecha": "2026-11-02"
+    },
+    {
+      "archivo": "src/bpmn/seeds/ia_como_se_convierte_un_trabajo_repetitivo_en_un_agente.bpmn",
+      "fecha": "2026-11-02"
+    },
+    {
+      "archivo": "src/bpmn/seeds/ia_como_se_usa_la_ia_en_rr_aliados.bpmn",
+      "fecha": "2026-11-02"
+    },
+    {
+      "archivo": "src/bpmn/seeds/index.json",
+      "fecha": "2026-11-02"
+    },
+    {
+      "archivo": "src/bpmn/seeds/informacion_de_donde_sale_la_respuesta.bpmn",
+      "fecha": "2026-11-02"
+    },
+    {
+      "archivo": "src/bpmn/seeds/legal_como_se_firma_un_contrato.bpmn",
+      "fecha": "2026-11-02"
+    },
+    {
+      "archivo": "src/bpmn/seeds/produccion_como_se_hace_una_pieza.bpmn",
+      "fecha": "2026-11-02"
+    },
+    {
+      "archivo": "src/bpmn/seeds/soporte_como_se_resuelve_un_problema_de_un_cliente.bpmn",
+      "fecha": "2026-11-02"
+    },
+    {
+      "archivo": "src/bpmn/seeds/validacion-semillas.json",
+      "fecha": "2026-11-02"
+    },
+    {
+      "archivo": "src/bpmn/seeds/ventas_como_una_oportunidad_se_convierte_en_cliente.bpmn",
+      "fecha": "2026-11-02"
+    },
+    {
+      "archivo": "src/core/carriles.mjs",
+      "fecha": "2026-11-02"
+    },
+    {
+      "archivo": "src/core/carriles.test.mjs",
+      "fecha": "2026-11-02"
+    },
+    {
+      "archivo": "src/data/base/clientes.json",
+      "fecha": "2026-11-02"
+    },
+    {
+      "archivo": "src/data/base/empresa.json",
+      "fecha": "2026-11-02"
+    },
+    {
+      "archivo": "src/data/base/equipo.json",
+      "fecha": "2026-11-02"
+    },
+    {
+      "archivo": "src/data/base/index.mjs",
+      "fecha": "2026-11-02"
+    },
+    {
+      "archivo": "src/data/base/procesos.json",
+      "fecha": "2026-11-02"
+    },
+    {
+      "archivo": "src/data/base/proyectos.json",
+      "fecha": "2026-11-02"
+    },
+    {
+      "archivo": "src/data/ecosystem-catalog.mjs",
+      "fecha": "2026-11-02"
+    },
+    {
+      "archivo": "src/data/pendientes.mjs",
+      "fecha": "2026-11-02"
+    },
+    {
+      "archivo": "src/data/pendientes.test.mjs",
+      "fecha": "2026-11-02"
+    },
+    {
+      "archivo": "src/data/rr-tree.mjs",
+      "fecha": "2026-11-02"
+    },
+    {
+      "archivo": "src/data/rr-tree.test.mjs",
+      "fecha": "2026-11-02"
+    }
+  ],
+  "cambiosSinCommitear": [
+    "M .github/workflows/atlas-checks.yml",
+    "M CHANGELOG.md",
+    "M docs/fusion/CIERRE.json",
+    "M index.html",
+    "M package.json",
+    "M scripts/verificar-cierre-final.mjs",
+    "M scripts/verificar-cierre.mjs",
+    "M scripts/verificar-movil.mjs",
+    "M scripts/verificar-pulido.mjs",
+    "M scripts/verificar-qa-final.mjs",
+    "M scripts/verificar-tactil.mjs",
+    "M src/app/guia.mjs",
+    "M src/app/guia.test.mjs",
+    "M src/app/rr-tree.mjs",
+    "M src/styles/datos.css",
+    "M src/styles/rr-tree.css",
+    "?? docs/fusion/AVISOS.json",
+    "?? docs/fusion/COBERTURA.json",
+    "?? scripts/puertas.config.mjs",
+    "?? scripts/verificar-avisos.mjs",
+    "?? scripts/verificar-avisos.test.mjs",
+    "?? scripts/verificar-cobertura.mjs",
+    "?? scripts/verificar-cobertura.test.mjs",
+    "?? src/app/avisos.mjs",
+    "?? src/data/avisos.json"
+  ],
+  "changelog": {
+    "enDiff": false,
+    "version": "4.3.0",
+    "versionDeLaUltimaEntrada": "4.3.0",
+    "coincide": true
+  },
+  "mensaje": "Falta el aviso del cambio en `src/bpmn/leyenda.mjs`. Añade una entrada en `src/data/avisos.json` con: `id` (`<AAAA-MM-DD>-<n>`), `fecha` (hoy; la comparación es **por día**, así que la entrada de hoy cubre los commits de hoy), `titulo` (una línea), `queCambia` (qué cambió y por qué), `archivos` (la lista de arriba), `paraRevisar` (qué tiene que hacer una persona para comprobarlo) y `tocaDatos` / `cierraHuecos` (`false`). La MR cambia archivos vigilados y no actualiza el `CHANGELOG.md`."
+}

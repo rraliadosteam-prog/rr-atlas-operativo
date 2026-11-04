@@ -1,7 +1,9 @@
 {
-  "generadoEn": "2026-11-03T16:57:05.784Z",
-  "total": 28,
-  "ok": 28,
+  "generadoEn": "2026-11-04T21:27:18.243Z",
+  "commit": "ceeec6512c948c408adc385b4bafee802ca42546",
+  "fecha": "2026-11-04",
+  "total": 31,
+  "ok": 31,
   "fallos": 0,
   "resultados": [
     {
@@ -63,6 +65,12 @@
       "nombre": "«IMF Weddings» es el único nombre del cliente IMF (sin duplicados)",
       "ok": true,
       "detalle": "datos: IMF Weddings · interfaz: IMF Weddings"
+    },
+    {
+      "id": "clientes-copia-vigilada",
+      "nombre": "La lista de tarjetas es copia de `clientes.json`, id por id y estado por estado (11 clientes)",
+      "ok": true,
+      "detalle": "11 ids y estados coinciden"
     },
     {
       "id": "guia-provisional",
@@ -132,15 +140,27 @@
     },
     {
       "id": "pendientes-visibles",
-      "nombre": "Los huecos «sin confirmar» se ven en la app (vista Datos e Inicio), con fuente y corte",
+      "nombre": "Los 21 huecos «sin confirmar» y los 12 nombres de carril (6 + 6) se ven en la app, con fuente, corte y la regla en llano",
       "ok": true,
-      "detalle": "21 huecos · 0 sin fuente o corte · la app los muestra: sí"
+      "detalle": "21 huecos · 0 sin fuente o corte · 12 nombres de carril (6 + 6) · la app los muestra: sí · la regla en llano: sí"
     },
     {
       "id": "pendientes-minimos",
-      "nombre": "La lista de huecos cubre la lista mínima del mega prompt §10",
+      "nombre": "El mínimo de lo que falta se calcula: cada hueco con sus cuatro datos, y los nombres de carril repartidos en «sin responsable» y «con un tema»",
       "ok": true,
-      "detalle": "20 huecos mínimos presentes"
+      "detalle": "21 huecos (0 incompletos) · 6 sin un responsable con nombre + 6 con un tema dentro del diagrama = 12"
+    },
+    {
+      "id": "guia-app-paso-a-paso",
+      "nombre": "La guía de la app tiene diez pasos, cada uno con sus tres líneas, su «para cuándo», sus fuentes y su fase, y abre en «Qué es esto»",
+      "ok": true,
+      "detalle": "10 pasos · 0 incompletos · la pestaña por defecto: «que-es-esto»"
+    },
+    {
+      "id": "guia-texto-rr-sincronizado",
+      "nombre": "La copia del texto de RR en la guía coincide, campo por campo, con `empresa.json`",
+      "ok": true,
+      "detalle": "16 campos en empresa.json · 0 distintos en la guía"
     },
     {
       "id": "capturas-por-ancho",

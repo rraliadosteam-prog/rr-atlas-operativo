@@ -297,6 +297,14 @@
   color: var(--datos-suave);
 }
 
+/* Fase 2 · ítem 31 · el estado «sin confirmar» con su **token** (el color
+   sale de la marca; la regla no lleva ningún color suelto). Solo lo llevan
+   los puntos por confirmar y los nombres de carril: los dos grupos son, por
+   definición, lo que todavía no está confirmado. */
+.datos-pendientes__grupo .datos__estado {
+  color: var(--atlas-estado-sin-confirmar);
+}
+
 .datos__corte {
   display: block;
   font-size: 0.72rem;

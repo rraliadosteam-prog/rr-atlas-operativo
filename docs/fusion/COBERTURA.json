@@ -1,0 +1,238 @@
+{
+  "generadoEn": "2026-11-04T21:27:17.041Z",
+  "commit": "ceeec6512c948c408adc385b4bafee802ca42546",
+  "fecha": "2026-11-04",
+  "puerta": "verificar:cobertura",
+  "modo": "modo: aviso",
+  "ok": true,
+  "sinMirar": false,
+  "m1": {
+    "ok": true,
+    "denominador": 293,
+    "colecciones": [
+      {
+        "tipo": "nodo",
+        "etiqueta": "cuadros del mapa",
+        "puerta": 120,
+        "indice": 120
+      },
+      {
+        "tipo": "proceso",
+        "etiqueta": "procesos de la base",
+        "puerta": 45,
+        "indice": 45
+      },
+      {
+        "tipo": "diagrama",
+        "etiqueta": "diagramas del catálogo",
+        "puerta": 16,
+        "indice": 16
+      },
+      {
+        "tipo": "area",
+        "etiqueta": "áreas",
+        "puerta": 8,
+        "indice": 8
+      },
+      {
+        "tipo": "linea",
+        "etiqueta": "líneas de negocio",
+        "puerta": 8,
+        "indice": 8
+      },
+      {
+        "tipo": "cliente",
+        "etiqueta": "clientes",
+        "puerta": 11,
+        "indice": 11
+      },
+      {
+        "tipo": "rol",
+        "etiqueta": "roles",
+        "puerta": 23,
+        "indice": 23
+      },
+      {
+        "tipo": "persona",
+        "etiqueta": "personas",
+        "puerta": 7,
+        "indice": 7
+      },
+      {
+        "tipo": "proyecto",
+        "etiqueta": "proyectos",
+        "puerta": 10,
+        "indice": 10
+      },
+      {
+        "tipo": "sistema",
+        "etiqueta": "sistemas",
+        "puerta": 12,
+        "indice": 12
+      },
+      {
+        "tipo": "hueco",
+        "etiqueta": "huecos «sin confirmar»",
+        "puerta": 21,
+        "indice": 21
+      },
+      {
+        "tipo": "carril",
+        "etiqueta": "nombres de carril",
+        "puerta": 12,
+        "indice": 12
+      }
+    ],
+    "diferencias": [],
+    "sinProcedencia": []
+  },
+  "m2": {
+    "ok": true,
+    "denominador": 76,
+    "familias": {
+      "data-search-input|": 1,
+      "data-action|search": 1,
+      "data-action|avisos": 1,
+      "data-action|help": 1,
+      "data-action|ajustes": 1,
+      "data-action|add-node": 1,
+      "data-action|fit": 1,
+      "data-action|focus-branch": 1,
+      "data-action|order": 1,
+      "data-action|toggle-cross": 1,
+      "data-action|restore": 1,
+      "data-action|export": 1,
+      "data-action|import": 1,
+      "data-filter|line": 1,
+      "data-filter|stage": 1,
+      "data-filter|bpmn": 1,
+      "data-filter|type": 1,
+      "data-action|zoom-out": 1,
+      "data-action|zoom-in": 1,
+      "data-action|undo": 1,
+      "data-action|redo": 1,
+      "data-action|toggle-minimap": 1,
+      "data-action|close-inspector": 1,
+      "data-bpmn-accion|dividir": 1,
+      "data-bpmn-accion|ajustes": 1,
+      "data-bpmn-back|": 1,
+      "data-bpmn-search|": 1,
+      "data-bpmn-menu-mas|": 1,
+      "data-bpmn-accion|deshacer": 1,
+      "data-bpmn-accion|rehacer": 1,
+      "data-bpmn-accion|guardar": 1,
+      "data-bpmn-accion|restaurar": 1,
+      "data-bpmn-accion|bpmn": 1,
+      "data-bpmn-accion|svg": 1,
+      "data-bpmn-accion|png": 1,
+      "data-bpmn-accion|modo": 1,
+      "data-bpmn-accion|anterior": 1,
+      "data-bpmn-accion|siguiente": 1,
+      "data-bpmn-accion|alejar": 1,
+      "data-bpmn-accion|acercar": 1,
+      "data-bpmn-accion|pantalla": 1,
+      "data-bpmn-accion|encuadrar": 1,
+      "data-bpmn-accion|guia": 1,
+      "data-bpmn-accion|agregar-tarea": 1,
+      "data-bpmn-accion|agregar-tarea-usuario": 1,
+      "data-bpmn-accion|agregar-compuerta": 1,
+      "data-bpmn-accion|agregar-evento": 1,
+      "data-bpmn-accion|agregar-evento-fin": 1,
+      "data-bpmn-accion|agregar-carril": 1,
+      "data-bpmn-accion|aplicar": 1,
+      "data-bpmn-accion|eliminar": 1,
+      "data-bpmn-accion|cerrar-split": 1,
+      "data-bpmn-accion|cerrar-guia": 1,
+      "data-datos-accion|exportar": 1,
+      "data-datos-accion|importar": 1,
+      "data-datos-accion|restaurar": 1,
+      "data-datos-accion|validar": 1,
+      "data-datos-back|": 1,
+      "data-datos-accion|confirmar": 1,
+      "data-datos-accion|cancelar": 1,
+      "data-guia-pestana|que-es-esto": 1,
+      "data-guia-pestana|como-se-usa": 1,
+      "data-guia-nav|anterior": 1,
+      "data-guia-nav|siguiente": 1,
+      "data-avisos-cerrar|": 1,
+      "data-confirmar-cancelar|": 1,
+      "data-confirmar-aceptar|": 1,
+      "data-ajustes-cerrar|": 1,
+      "data-ajustes-seguro|": 1,
+      "data-pref|modoPaso": 1,
+      "data-pref|legibilidad": 1,
+      "data-pref|copiador": 1,
+      "data-pref|guiaVista": 1,
+      "data-ajustes-estado|": 1,
+      "data-ajustes-fabrica|": 1,
+      "data-ajustes-listo|": 1
+    },
+    "reglas": {
+      "booleanosDeAccion": [
+        "data-pref",
+        "data-confirmar-cancelar",
+        "data-confirmar-aceptar",
+        "data-ajustes-",
+        "data-bpmn-menu-mas",
+        "data-bpmn-back",
+        "data-datos-back",
+        "data-search-input",
+        "data-bpmn-search",
+        "data-avisos-cerrar"
+      ],
+      "excluidos": [
+        "data-bpmn-pane",
+        "data-bpmn-campo"
+      ],
+      "etiquetasDeControl": [
+        "button",
+        "input",
+        "select",
+        "textarea",
+        "summary"
+      ]
+    },
+    "faltan": []
+  },
+  "m3": {
+    "ok": true,
+    "denominador": 293,
+    "porProcedencia": {
+      "completa": 157,
+      "sin-fuente": 87,
+      "fuente-incompleta": 49,
+      "sin-publicar": 0
+    },
+    "sinDocumentar": 136,
+    "sinEstado": []
+  },
+  "indice": {
+    "fichas": 293,
+    "piezas": 244,
+    "porTipo": {
+      "nodo": 120,
+      "proceso": 45,
+      "diagrama": 16,
+      "area": 8,
+      "linea": 8,
+      "cliente": 11,
+      "rol": 23,
+      "persona": 7,
+      "proyecto": 10,
+      "sistema": 12,
+      "hueco": 21,
+      "carril": 12
+    },
+    "porProcedencia": {
+      "completa": 157,
+      "sin-fuente": 87,
+      "fuente-incompleta": 49,
+      "sin-publicar": 0
+    },
+    "sinDocumentar": 136,
+    "fichasConVariasFormas": 88,
+    "piezasConVariasFormas": 39,
+    "descartadas": 0
+  },
+  "mensaje": ""
+}

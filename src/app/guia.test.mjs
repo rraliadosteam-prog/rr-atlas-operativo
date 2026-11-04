@@ -35,6 +35,9 @@ import {
   pasoPorId,
   textoDeFuentes,
 } from './guia.mjs';
+// La regla de los controles vive en la puerta de cobertura (ítem 79): la
+// prueba la importa para que las dos no puedan separarse.
+import { controlesDelHtml } from '../../scripts/verificar-cobertura.mjs';
 
 const RAIZ = resolve(import.meta.dirname, '..', '..');
 const HTML = readFileSync(resolve(RAIZ, 'index.html'), 'utf8');
@@ -160,28 +163,10 @@ test('Cada control tiene su texto (M2: texto no vacío)', () => {
 test('Todo control de index.html tiene su entrada en la guía', () => {
   // Los pares (atributo, valor) de los controles del HTML: un elemento con
   // un `data-*` **con valor** que sea un control, más los `data-*` sin
-  // valor que controlan una acción (la lista de la puerta, ítem 79).
-  const booleanos = ['data-pref', 'data-confirmar-cancelar', 'data-confirmar-aceptar', 'data-ajustes-', 'data-bpmn-menu-mas', 'data-bpmn-back', 'data-datos-back', 'data-search-input', 'data-bpmn-search'];
-  // El único que se excluye es `data-bpmn-pane`: son los `<section>` del
-  // panel dividido (**contenedores**, no botones), como dice la puerta M2
-  // (ítem 79). Los `data-bpmn-campo` y los `data-bpmn-panel` **no** se
-  // excluyen: son controles de verdad y tienen su texto en el paso 4.
-  const excluidos = ['data-bpmn-pane'];
-  const pares = new Set();
-  for (const elemento of HTML.matchAll(/<([a-zA-Z][a-zA-Z0-9]*)\b([^>]*?)>/g)) {
-    const tag = elemento[1].toLowerCase();
-    const attrs = elemento[2];
-    const esControl = ['button', 'input', 'select', 'textarea'].includes(tag)
-      || (tag === 'a' && /\shref=/.test(attrs))
-      || (tag === 'summary');
-    for (const atributo of attrs.matchAll(/(data-[a-z0-9-]+)(?:="([^"]*)")?/g)) {
-      const nombre = atributo[1];
-      if (excluidos.some((excluido) => nombre.startsWith(excluido))) continue;
-      const valor = atributo[2] === undefined ? '' : atributo[2];
-      if (valor !== '' && esControl) pares.add(`${nombre}|${valor}`);
-      else if (valor === '' && booleanos.some((b) => nombre === b || nombre.startsWith(b))) pares.add(`${nombre}|`);
-    }
-  }
+  // valor que controlan una acción. **La regla vive en la puerta**
+  // (`scripts/verificar-cobertura.mjs`, ítem 79): aquí no se copia, para que
+  // la puerta y la prueba no puedan separarse.
+  const pares = new Set(controlesDelHtml(HTML).map((control) => `${control.atributo}|${control.valor}`));
   const guia = new Set(controlesDeGuia().map((control) => `${control.atributo}|${control.valor}`));
   const faltan = [...pares].filter((par) => !guia.has(par));
   assert.deepEqual(faltan, [], 'todo control del HTML tiene su texto en la guía');

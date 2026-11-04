@@ -306,6 +306,7 @@ export const PASOS_GUIA = Object.freeze([
     controles: [
       { atributo: 'data-action', valor: 'ajustes', texto: 'Abre el diálogo «Ajustes», con un interruptor por bandera.' },
       { atributo: 'data-action', valor: 'avisos', texto: 'Abre «Novedades»: qué cambió en el Atlas y desde cuándo.' },
+      { atributo: 'data-avisos-cerrar', valor: '', texto: 'Cierra el diálogo «Novedades».' },
       { atributo: 'data-pref', valor: 'modoPaso', texto: 'El interruptor «Modo paso»: el diagrama se abre en el paso actual, con la banda de lectura.' },
       { atributo: 'data-pref', valor: 'legibilidad', texto: 'El interruptor «Legibilidad»: guarda cómo prefieres que arranque el diagrama (el piso mínimo de 1,15 no se apaga).' },
       { atributo: 'data-pref', valor: 'copiador', texto: 'El interruptor «Copiar y compartir»: permite copiar y compartir el diagrama.' },

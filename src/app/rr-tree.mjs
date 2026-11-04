@@ -10,6 +10,7 @@ import {
   PREFERENCIAS_POR_DEFECTO,
   escribirPreferencias,
   fijarOverrideSesion,
+  marcarAvisoVisto,
   marcarGuiaVista,
   obtenerPreferenciasVigentes,
   overrideDesdeQuery,
@@ -1487,6 +1488,61 @@ function quizásAbrirGuiaAlArrancar() {
   return Promise.resolve(abrirGuia(true)).catch(() => false);
 }
 
+// ─────────────────────────────────────────────────────────────────────────
+// Bloque 4 · la pantalla «Novedades» (fase 2 · ítem 77)
+// ─────────────────────────────────────────────────────────────────────────
+//
+// El módulo de la superficie (`src/app/avisos.mjs`) se carga con
+// `await import()`: es un módulo **nuevo** y el presupuesto de la fase es
+// que **ningún módulo nuevo entre en el camino de la primera pintura**
+// (§4.2). El registro (`src/data/avisos.json`) lo pide **solo** ese módulo
+// (el registro va **aparte** del camino de la búsqueda: ítem 84, regla 4) y
+// **después** de la primera pintura.
+
+/** La promesa del módulo de la pantalla «Novedades» (se cachea la promesa). */
+let promesaAvisos = null;
+
+/** La promesa de la superficie de «Novedades» (la crea la primera vez). */
+let promesaSuperficie = null;
+
+/**
+ * Carga el módulo de la pantalla (una sola vez).
+ *
+ * @returns {Promise<object>}
+ */
+function cargarAvisos() {
+  if (!promesaAvisos) promesaAvisos = import('./avisos.mjs');
+  return promesaAvisos;
+}
+
+/**
+ * La superficie de «Novedades», lista para usarse.
+ *
+ * @returns {Promise<object>}
+ */
+async function asegurarAvisos() {
+  // Se cachea la **promesa**, no el resultado: dos clics en el mismo tick
+  // crearían dos superficies (y dos escuchas en el botón de cerrar).
+  if (!promesaSuperficie) {
+    promesaSuperficie = (async () => {
+      const modulo = await cargarAvisos();
+      return modulo.crearAvisos({
+        boton: $('[data-action="avisos"]'),
+        dialogo: $('[data-avisos-dialog]'),
+        lista: $('[data-avisos-lista]'),
+        vacio: $('[data-avisos-vacio]'),
+        contador: $('[data-avisos-contador]'),
+        avisar: notify,
+        vistos: () => preferenciasVigentes().avisosVistos ?? [],
+        // En modo seguro **no** se toca lo guardado (§4.3): marcar un aviso
+        // como visto escribe en `localStorage`, y ese modo promete no tocarlo.
+        marcarVisto: (id) => { if (!overrideSeguro) marcarAvisoVisto(id); },
+      });
+    })();
+  }
+  return promesaSuperficie;
+}
+
 function bindActions() {
   const hubLink = $('[data-hub-link]');
   if (hubLink) {
@@ -1570,6 +1626,14 @@ function bindActions() {
   inspector.querySelector('.inspector-head').addEventListener('pointercancel', () => { inspectorDrag = null; });
   inspector.querySelector('.inspector-head').addEventListener('lostpointercapture', () => { inspectorDrag = null; });
   $('[data-action="help"]').addEventListener('click', () => abrirGuia(false));
+  // El botón «Novedades» responde desde el primer instante: si el módulo
+  // todavía no llegó, se carga y se abre (si falla, se avisa: el registro
+  // nunca rompe la app).
+  $('[data-action="avisos"]')?.addEventListener('click', () => {
+    asegurarAvisos()
+      .then((superficie) => superficie.abrir())
+      .catch(() => { notify('No se pudo abrir las novedades.'); });
+  });
   bindAjustes();
   bindGuia();
   $$('[data-filter]').forEach((select) => select.addEventListener('change', () => { state.filters[select.dataset.filter] = select.value; render(); }));
@@ -1720,3 +1784,14 @@ if (pasoGuardado() > 0) {
     cargarGuia().then(pintarBotonGuia).catch(() => { /* la guía se podrá abrir igual */ });
   }, 0);
 }
+
+// El contador de «Novedades» también se calcula **después** de la primera
+// pintura: la primera pintura **no pide datos** (§4.2, punto 1) y el
+// registro va aparte del camino de la búsqueda (ítem 84, regla 4). Si el
+// registro no se puede leer, el botón se abre igual y la pantalla dice que
+// no hay novedades que mostrar.
+setTimeout(() => {
+  asegurarAvisos()
+    .then((superficie) => superficie.refrescarContador())
+    .catch(() => { /* el botón se abre igual */ });
+}, 0);

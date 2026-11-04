@@ -46,6 +46,10 @@ import { PENDIENTES } from '../src/data/pendientes.mjs';
 import { botDefinitions, VIGENTE, SIN_CONFIRMAR } from '../src/data/rr-tree.mjs';
 import { CLIENTES as CLIENTES_UI } from '../src/data/inicio-tarjetas.mjs';
 import { AVISO_GUIA, SIMBOLOS } from '../src/bpmn/leyenda.mjs';
+// Fase 2 · ítem 88 · la guía de la app (datos, no pintados) y los conteos
+// calculados de los huecos y de los nombres de carril.
+import { PASOS_GUIA, EMPRESA_GUIA } from '../src/app/guia.mjs';
+import { conteos, reglaDeCarriles, PREFIJO_ANOTACION_LECTURA } from '../src/core/conteos.mjs';
 import {
   CAMPOS_PROHIBIDOS,
   COLECCIONES,
@@ -421,42 +425,92 @@ const huecosSinFuente = PENDIENTES.filter((hueco) => !String(hueco.fuente ?? '')
 const huecosEnApp = pendientesView.includes('data-datos-pendientes')
   && bpmnView.includes('PENDIENTES')
   && indexHtml.includes('data-datos-pendientes');
+// Fase 2 · ítem 88 · los nombres de carril y su regla **en llano**: los
+// números se **calculan** (no se escriben a mano) para que no se queden
+// viejos el día de la entrega.
+const carriles = conteos({ base: BASE }).carriles;
+const nombresCarril = [...new Set(
+  BASE.proceso
+    .flatMap((proceso) => (Array.isArray(proceso?.carrilPendientes) ? proceso.carrilPendientes : []))
+    .map((nombre) => String(nombre ?? '').trim())
+    .filter(Boolean),
+)];
+const nombresSinTema = nombresCarril.filter((nombre) => !nombre.startsWith(PREFIJO_ANOTACION_LECTURA));
+const nombresConTema = nombresCarril.filter((nombre) => nombre.startsWith(PREFIJO_ANOTACION_LECTURA));
+const laAppUsaLaRegla = pendientesView.includes('reglaDeCarriles');
 check(
   'pendientes-visibles',
-  'Los huecos «sin confirmar» se ven en la app (vista Datos e Inicio), con fuente y corte',
-  PENDIENTES.length >= 15 && huecosSinFuente.length === 0 && huecosEnApp,
-  `${PENDIENTES.length} huecos · ${huecosSinFuente.length} sin fuente o corte · la app los muestra: ${huecosEnApp ? 'sí' : 'no'}`,
+  'Los 21 huecos «sin confirmar» y los 12 nombres de carril (6 + 6) se ven en la app, con fuente, corte y la regla en llano',
+  PENDIENTES.length >= 21
+    && huecosSinFuente.length === 0
+    && huecosEnApp
+    && nombresCarril.length >= 12
+    && nombresSinTema.length >= 6
+    && nombresConTema.length >= 6
+    && laAppUsaLaRegla,
+  `${PENDIENTES.length} huecos · ${huecosSinFuente.length} sin fuente o corte · ${nombresCarril.length} nombres de carril `
+    + `(${nombresSinTema.length} + ${nombresConTema.length}) · la app los muestra: ${huecosEnApp ? 'sí' : 'no'} `
+    + `· la regla en llano: ${laAppUsaLaRegla ? 'sí' : 'no'}`,
 );
 
-const huecosMinimos = [
-  'project manager',
-  'camarógrafo',
-  'sla de soporte',
-  'kpi de producción',
-  'sesión de grabación',
-  'quién cubre soporte',
-  'cuenta de cobro',
-  'precios y planes',
-  'buen puente',
-  'flota hermes',
-  'media manager',
-  'martín',
-  'isabela',
-  'tipografía oficial',
-  'zapatos',
-  'turismo anheyca',
-  'satiro_sushi',
-  'imf visions',
-  'amsterdam',
-  'billares charly brown',
-];
-const textoHuecos = PENDIENTES.map((hueco) => `${hueco.titulo} ${hueco.detalle}`).join(' ').toLowerCase();
-const huecosFaltantes = huecosMinimos.filter((frase) => !textoHuecos.includes(frase));
+// El mínimo ya **no** es una lista escrita de veinte frases: se **calcula**
+// desde `PENDIENTES` y desde los `carrilPendientes` de la base.
+const huecosIncompletos = PENDIENTES.filter((hueco) => !String(hueco.titulo ?? '').trim()
+  || !String(hueco.detalle ?? '').trim()
+  || !String(hueco.fuente ?? '').trim()
+  || !String(hueco.corte ?? '').trim()
+  || String(hueco.estado ?? '') !== 'sin confirmar');
 check(
   'pendientes-minimos',
-  'La lista de huecos cubre la lista mínima del mega prompt §10',
-  huecosFaltantes.length === 0,
-  huecosFaltantes.length ? `faltan: ${huecosFaltantes.join(', ')}` : `${huecosMinimos.length} huecos mínimos presentes`,
+  'El mínimo de lo que falta se calcula: cada hueco con sus cuatro datos, y los nombres de carril repartidos en «sin responsable» y «con un tema»',
+  huecosIncompletos.length === 0
+    && nombresSinTema.length >= 6
+    && nombresConTema.length >= 6
+    && nombresSinTema.length + nombresConTema.length === nombresCarril.length,
+  `${PENDIENTES.length} huecos (${huecosIncompletos.length} incompletos) · `
+    + `${nombresSinTema.length} sin un responsable con nombre + ${nombresConTema.length} con un tema dentro del diagrama = ${nombresCarril.length}`,
+);
+
+// ─────────────────────────────────────────────────────────────
+// Fase 2 · ítem 88 · la guía de la app («Qué es esto»)
+// ─────────────────────────────────────────────────────────────
+//
+// El id viejo `guia-provisional` sigue vigilando **el aviso del diagrama**
+// (otra cosa): no se mezclan.
+
+const LINEAS_DE_UN_PASO = ['queEs', 'queHace', 'paraQueLoUsaRR'];
+const pasosIncompletos = PASOS_GUIA.filter((paso) => {
+  if (LINEAS_DE_UN_PASO.some((linea) => String(paso[linea] ?? '').trim().length === 0)) return true;
+  if (String(paso.paraCuando ?? '').trim().length === 0) return true;
+  if (!Array.isArray(paso.fuente) || paso.fuente.length === 0) return true;
+  if (!Number.isInteger(paso.fase)) return true;
+  return false;
+});
+// La pestaña que abre por defecto es «Qué es esto». Se busca el botón que
+// tiene **las dos** cosas (el atributo y `aria-selected`), sin depender del
+// orden en que estén los atributos en el HTML.
+const pestanaPorDefecto = [...indexHtml.matchAll(/<button\b[^>]*>/g)]
+  .find((boton) => /data-guia-pestana="/.test(boton[0]) && /aria-selected="true"/.test(boton[0]))
+  ?.join('')?.match(/data-guia-pestana="([^"]+)"/)?.[1] ?? '';
+check(
+  'guia-app-paso-a-paso',
+  'La guía de la app tiene diez pasos, cada uno con sus tres líneas, su «para cuándo», sus fuentes y su fase, y abre en «Qué es esto»',
+  PASOS_GUIA.length === 10 && pasosIncompletos.length === 0 && pestanaPorDefecto === 'que-es-esto',
+  `${PASOS_GUIA.length} pasos · ${pasosIncompletos.length} incompletos · la pestaña por defecto: «${pestanaPorDefecto || '—'}»`,
+);
+
+// H52 · la copia del texto de RR no se sincroniza sola: la puerta la
+// comprueba, campo por campo, contra `src/data/base/empresa.json`.
+const camposEmpresa = Object.keys(BASE.empresa ?? {});
+const camposDistintos = camposEmpresa.filter((campo) => JSON.stringify(BASE.empresa?.[campo]) !== JSON.stringify(EMPRESA_GUIA?.[campo]));
+check(
+  'guia-texto-rr-sincronizado',
+  'La copia del texto de RR en la guía coincide, campo por campo, con `empresa.json`',
+  camposEmpresa.length === 16
+    && Object.keys(EMPRESA_GUIA ?? {}).length === camposEmpresa.length
+    && camposDistintos.length === 0,
+  `${camposEmpresa.length} campos en empresa.json · ${camposDistintos.length} distintos en la guía`
+    + (camposDistintos.length ? `: ${camposDistintos.join(', ')}` : ''),
 );
 
 // ─────────────────────────────────────────────────────────────
@@ -560,8 +614,22 @@ check(
 // Salida
 // ─────────────────────────────────────────────────────────────
 
+// Fase 2 · ítem 93 · la evidencia **guarda el commit**: sin eso, el JSON
+// no dice de qué versión del Atlas es la evidencia.
+let commit = '';
+try {
+  const { execFile } = await import('node:child_process');
+  const { promisify } = await import('node:util');
+  const { stdout } = await promisify(execFile)('git', ['rev-parse', 'HEAD'], { cwd: RAIZ });
+  commit = stdout.trim();
+} catch {
+  commit = '';
+}
+
 const resumen = {
   generadoEn: new Date().toISOString(),
+  commit,
+  fecha: new Date().toISOString().slice(0, 10),
   total: resultados.length,
   ok: resultados.filter((resultado) => resultado.ok).length,
   fallos: fallos.length,

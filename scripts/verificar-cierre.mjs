@@ -403,7 +403,21 @@ server.close();
 
 const pruebas = resultados.length;
 const conErrores = resultados.filter((item) => item.errores.length).length;
+// Fase 2 · ítem 93 · la evidencia guarda el **commit**: sin ese campo, el
+// JSON no dice de qué versión del Atlas es la evidencia.
+async function commitActual() {
+  const { execFile } = await import('node:child_process');
+  const { promisify } = await import('node:util');
+  try {
+    const { stdout } = await promisify(execFile)('git', ['rev-parse', 'HEAD'], { cwd: RAIZ });
+    return stdout.trim();
+  } catch {
+    return '';
+  }
+}
+
 const resumen = {
+  commit: await commitActual(),
   fecha: new Date().toISOString(),
   pruebas,
   flujos: [...new Set(resultados.map((item) => item.flujo))],

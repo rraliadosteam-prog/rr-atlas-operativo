@@ -180,8 +180,22 @@ if (EJECUTAR) {
 }
 
 // ── 5. Salida ───────────────────────────────────────────────────────────────
+// Fase 2 · ítem 93 · la evidencia guarda el **commit** y la **fecha**.
+async function commitActual() {
+  const { execFile } = await import('node:child_process');
+  const { promisify } = await import('node:util');
+  try {
+    const { stdout } = await promisify(execFile)('git', ['rev-parse', 'HEAD'], { cwd: RAIZ });
+    return stdout.trim();
+  } catch {
+    return '';
+  }
+}
+
 const resumen = {
   generadoEn: new Date().toISOString(),
+  fecha: new Date().toISOString().slice(0, 10),
+  commit: await commitActual(),
   modo: EJECUTAR ? 'ejecutar' : 'agregar',
   checks,
   totales: { checks: checks.length, enVerde: checks.filter((c) => c.ok).length, fallos: fallos.length },

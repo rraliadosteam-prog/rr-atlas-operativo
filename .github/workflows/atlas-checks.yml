@@ -14,6 +14,12 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          # Fase 2 · ítem 89: las dos puertas nuevas (cobertura y avisos)
+          # comparan el **diff** contra una base: sin historial completo no
+          # hay base de mezcla y el diff saldría vacío (la puerta pasaría en
+          # verde sin mirar nada).
+          fetch-depth: 0
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
@@ -21,6 +27,30 @@ jobs:
           cache: npm
       - name: Instalar dependencias
         run: npm ci
+      # Fase 2 · ítem 89: la base del diff se prepara para los dos casos y se
+      # le pasa al script en `ATLAS_BASE_REF`. En un `push` a `main`,
+      # `GITHUB_BASE_REF` viene vacío: sin esta línea el diff saldría vacío.
+      # Si **no hay base** (el `before` de un push son 40 ceros: el primer
+      # push de una rama), la puerta **no puede dar verde sin haber mirado**:
+      # se le pasa una base que no existe para que lo diga y salga con 1.
+      - name: Preparar la base del diff
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            echo "ATLAS_BASE_REF=origin/${{ github.base_ref }}" >> "$GITHUB_ENV"
+          elif [ -n "${{ github.event.before }}" ] && [ "${{ github.event.before }}" != "0000000000000000000000000000000000000000" ]; then
+            echo "ATLAS_BASE_REF=${{ github.event.before }}" >> "$GITHUB_ENV"
+          else
+            echo "::error::No se pudo calcular la base del diff (push sin estado anterior). La puerta de avisos no puede dar verde sin haber mirado."
+            echo "ATLAS_BASE_REF=__sin_base__" >> "$GITHUB_ENV"
+          fi
+      # Fase 2 · ítem 89: las dos puertas nuevas van **antes** de
+      # `npm run check`, en un `run:` aparte (para que un fallo de cobertura
+      # no tape un fallo de las pruebas). Las dos están en modo «avisa»
+      # (`scripts/puertas.config.mjs`): avisan y dejan el JSON de evidencia.
+      - name: Puertas de la fase 2 (Node)
+        run: |
+          npm run verificar:cobertura
+          npm run verificar:avisos
       - name: Comprobar la base
         run: npm run check
       - name: Validar diagramas BPMN
@@ -36,6 +66,10 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          # Fase 2 · ítem 89: el job de las puertas también necesita
+          # historial (para que el diff de la puerta de avisos tenga base).
+          fetch-depth: 0
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
@@ -49,6 +83,15 @@ jobs:
           echo "CHROME_BIN=$(node -e "console.log(require('playwright-core').chromium.executablePath())")" >> "$GITHUB_ENV"
       - name: Construir el Atlas
         run: npm run build
+      # Fase 2 · ítem 89: `verificar:guia` y `verificar:dividido` existían
+      # como scripts de npm y **no corrían en ningún sitio**. Aquí se
+      # enganchan y **no se amplían** (ampliar una puerta sin precio y sin
+      # dueño es trabajo de otra fase). Van **antes** del bloque de puertas
+      # de navegador: si una de esas falla, las demás no tienen que esperar.
+      - name: Puertas de la guía y del panel dividido
+        run: |
+          npm run verificar:guia
+          npm run verificar:dividido
       - name: Puertas de navegador (390 / 360 / 768 / 1440 px)
         run: |
           npm run verificar:movil
