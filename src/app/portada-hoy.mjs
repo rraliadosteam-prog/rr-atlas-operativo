@@ -1,7 +1,6 @@
-// Portada «Hoy» del Atlas (17-nov-2026, plan v2).
-// Antes el Atlas abría directo en el mapa al 20 % de zoom: ilegible.
-// Ahora abre en una portada con 3 franjas (clientes, desarrollos, flujos) y
-// el mapa queda a un clic en «Ver mapa completo» (#mapa).
+// Portada «Hoy» del Atlas (corte operativo del 4-dic-2026).
+// Resume lo confirmado, lo programado y lo pendiente sin presentar como vivo
+// un inventario que todavía depende de Dirección y de los catálogos de Drive.
 import { CORTE, ESTADOS_CLIENTE } from '../data/corte-manual.mjs';
 import { flujosPublicos } from '../data/flujos-publicos.mjs';
 
@@ -18,14 +17,20 @@ function html() {
   const clientes = ESTADOS_CLIENTE.map(([estado, nombre]) => {
     const lista = CORTE.clientes.filter((c) => c.estado === estado);
     return `<div class="ph-col"><h3>${nombre} <span class="ph-num">${lista.length}</span></h3>${
-      lista.length ? `<ul>${lista.map((c) => `<li>${esc(c.nombre)}</li>`).join('')}</ul>` : '<p class="ph-vacio">Ninguno.</p>'
+      lista.length ? `<ul>${lista.map((c) => `<li><strong>${esc(c.nombre)}</strong><small>${esc(c.detalle)}</small></li>`).join('')}</ul>` : '<p class="ph-vacio">Ninguno.</p>'
     }</div>`;
   }).join('');
-  const rojos = CORTE.desarrollos.filter((d) => d.semaforo === 'rojo').length;
+  const atenciones = CORTE.atenciones.map((item) => `<li><strong>${esc(item.titulo)}</strong><span>${esc(item.detalle)}</span></li>`).join('');
+  const porRevisar = CORTE.desarrollos.filter((d) => d.semaforo !== 'verde').length;
   const desarrollos = CORTE.desarrollos.map((d) => `<li class="ph-dev ph-dev--${d.semaforo}">
       <span class="ph-dev__nombre">${esc(d.nombre)}</span>
       <span class="ph-chip ph-chip--${d.semaforo}"><span aria-hidden="true">${ICONO[d.semaforo]} </span>${esc(d.estado)}</span>
       ${d.enlace ? `<a class="ph-link" href="${esc(d.enlace)}" target="_blank" rel="noopener">Revisar ↗</a>` : ''}
+    </li>`).join('');
+  const inventario = CORTE.desarrollosInventariados.map((nombre) => `<li>${esc(nombre)}</li>`).join('');
+  const macroflujos = CORTE.macroflujos.map((flujo, index) => `<li class="ph-macro">
+      <span class="ph-macro__num">${index + 1}</span>
+      <span><strong>${esc(flujo.nombre)}</strong><small>${esc(flujo.recorrido)}</small></span>
     </li>`).join('');
   const flujos = flujosPublicos.map((f) => `<li><a class="ph-flujo" href="#flujo/${encodeURIComponent(f.id)}">
       <span class="ph-flujo__area">${esc(f.area_nombre || 'Proceso')}</span>
@@ -34,19 +39,25 @@ function html() {
   return `
     <div class="ph-cabecera">
       <div>
-        <p class="ph-eyebrow">Atlas operativo · Hoy</p>
-        <h1>Cómo va RR, de un vistazo</h1>
-        <p class="ph-sub">Clientes por estado, desarrollos con su semáforo y los ${flujosPublicos.length} procesos documentados. El mapa completo está a un clic.</p>
+        <p class="ph-eyebrow">Atlas operativo · Centro de operación</p>
+        <h1>Lo que sabemos de RR hoy</h1>
+        <p class="ph-sub">Estado de clientes, pendientes de Dirección, inventario de desarrollos y macroflujos. Cada dato conserva su nivel de certeza y su fecha de corte.</p>
       </div>
-      <a class="ph-boton" href="#mapa">Ver mapa completo →</a>
+      <a class="ph-boton" href="#mapa">Explorar mapa completo →</a>
     </div>
-    <p class="ph-franja-corte" role="note"><span aria-hidden="true">◆ </span>Clientes y desarrollos: ${esc(CORTE.etiqueta)}.</p>
-    <section class="ph-franja" aria-labelledby="ph-clientes"><h2 id="ph-clientes">Clientes <span class="ph-num">${CORTE.clientes.length}</span></h2><div class="ph-cols">${clientes}</div></section>
-    <section class="ph-franja" aria-labelledby="ph-desarrollos"><h2 id="ph-desarrollos">Desarrollos <span class="ph-num">${CORTE.desarrollos.length}</span></h2>
-      <p class="ph-nota">Regla RR: todo desarrollo tiene su código guardado en GitHub y sale en línea solo con una versión nueva aprobada. <strong>${rojos} no la cumplen.</strong></p>
-      <ul class="ph-devs">${desarrollos}</ul></section>
+    <p class="ph-franja-corte" role="note"><span aria-hidden="true">◆ </span>${esc(CORTE.etiqueta)}.</p>
+    <section class="ph-franja ph-franja--atencion" aria-labelledby="ph-atencion"><h2 id="ph-atencion">Atención requerida <span class="ph-num">${CORTE.atenciones.length}</span></h2>
+      <ul class="ph-atenciones">${atenciones}</ul></section>
+    <section class="ph-franja" aria-labelledby="ph-clientes"><h2 id="ph-clientes">Relaciones con clientes <span class="ph-num">${CORTE.clientes.length}</span></h2><div class="ph-cols">${clientes}</div></section>
+    <section class="ph-franja" aria-labelledby="ph-desarrollos"><h2 id="ph-desarrollos">Desarrollos prioritarios <span class="ph-num">${CORTE.desarrollos.length}</span></h2>
+      <p class="ph-nota">Regla RR: repositorio canónico, responsable, despliegue y versión deben estar verificados. <strong>${porRevisar} requieren revisión.</strong></p>
+      <ul class="ph-devs">${desarrollos}</ul>
+      <details class="ph-inventario"><summary>Ver inventario ampliado encontrado en Drive <span class="ph-num">${CORTE.desarrollosInventariados.length}</span></summary><ul>${inventario}</ul></details></section>
+    <section class="ph-franja" aria-labelledby="ph-macroflujos"><h2 id="ph-macroflujos">Macroflujos operativos <span class="ph-num">${CORTE.macroflujos.length}</span></h2>
+      <p class="ph-nota">La empresa se recorre desde la oportunidad hasta el aprendizaje y la mejora.</p>
+      <ol class="ph-macroflujos">${macroflujos}</ol></section>
     <section class="ph-franja" aria-labelledby="ph-flujos"><h2 id="ph-flujos">Procesos documentados <span class="ph-num">${flujosPublicos.length}</span></h2>
-      <p class="ph-nota">Toca uno para ver el paso a paso.</p>
+      <p class="ph-nota">Abre un proceso para ver el paso a paso documentado.</p>
       <ul class="ph-flujos">${flujos}</ul></section>`;
 }
 
