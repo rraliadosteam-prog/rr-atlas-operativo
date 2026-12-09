@@ -410,10 +410,10 @@ export function createAtlasView({ root, store, onLinkRequest, onMediaRequest, on
     const mediaCount = snapshot.state.data.reduce((total, node) => total + (node.media?.length ?? 0), 0);
     root.count.textContent = `${visible.length} de ${snapshot.state.data.length} nodos · ${snapshot.state.lines.length} conexiones · ${mediaCount} recursos`;
     const narrow = root.work.clientWidth < 761;
-    if (snapshot.query && !visible.length) root.status.textContent = 'Ningún ejemplo coincide con la búsqueda.';
+    if (snapshot.query && !visible.length) root.status.textContent = 'Nada coincide con la búsqueda.';
     else if (snapshot.reason === 'init') root.status.textContent = narrow
-      ? 'Ejemplos, no datos reales. Arrastra el fondo o pellizca para acercar.'
-      : 'Ejemplos, no datos reales. Arrastra el fondo o usa la rueda para acercar.';
+      ? 'Arrastra el fondo o pellizca para acercar.'
+      : 'Arrastra el fondo o usa la rueda para acercar.';
     else root.status.textContent = 'Cambios guardados en este navegador.';
     root.railButtons.forEach((buttonElement) => {
       buttonElement.setAttribute('aria-pressed', String(buttonElement.dataset.atlasFilter === snapshot.filter));

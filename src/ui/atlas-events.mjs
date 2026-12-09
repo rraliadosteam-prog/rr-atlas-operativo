@@ -50,9 +50,9 @@ export function bindAtlasEvents({ root, store, view, knownLinks = [], onToast, a
     const node = snapshot.state.data.find((item) => item.type === 'Proceso');
     if (node && store.select(node.id)) {
       view.frameNode(node.id);
-      toast('Ejemplo de proceso en el centro del mapa');
+      toast('Proceso en el centro del mapa');
     } else {
-      toast('No hay un proceso de ejemplo en este mapa');
+      toast('No hay procesos en este mapa');
     }
     app?.classList.remove('is-tools-open');
   });
