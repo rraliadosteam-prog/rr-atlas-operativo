@@ -56,7 +56,7 @@ export function bindAtlasEvents({ root, store, view, knownLinks = [], onToast, a
       view.frameNode(node.id);
       toast('Proceso en el centro del mapa');
     } else {
-      toast('No hay un proceso de ejemplo en este mapa');
+      toast('No hay procesos en este mapa');
     }
     app?.classList.remove('is-tools-open');
   });

@@ -1,94 +1,133 @@
 export const DEFAULT_GRAPH = {
   "data": [
     {
-      "id": "node_001",
-      "title": "Gobierno de ejemplo 01",
+      "id": "direccion",
+      "title": "Dirección y estrategia",
       "type": "Gobierno",
-      "desc": "Ejemplo de Gobierno. Recorre este nodo en el mapa.",
+      "desc": "Objetivos, prioridades, decisiones y seguimiento semanal.",
       "x": 650,
       "y": 75,
-      "links": [],
+      "links": [
+        [
+          "Mapa maestro",
+          "https://drive.google.com/file/d/11Tg-RA_GcBXHwaBJ2yyb68URwEy7GpK4/view"
+        ],
+        [
+          "Estrategia",
+          "https://drive.google.com/file/d/1rr8f-WXNkQVtD5FVf-5C4zyV6BFHIFne/view"
+        ]
+      ],
       "notes": "",
       "owner": "Por definir",
       "status": "Por validar"
     },
     {
-      "id": "node_002",
-      "title": "Proceso de ejemplo 02",
+      "id": "comercial",
+      "title": "Comercial y adquisición",
       "type": "Proceso",
-      "desc": "Ejemplo de Proceso. Recorre este nodo en el mapa.",
+      "desc": "Captación, diagnóstico, propuesta, negociación y cierre.",
       "x": 220,
       "y": 290,
-      "links": [],
+      "links": [
+        [
+          "Clientes",
+          "https://drive.google.com/file/d/1IENcrBSJnEnfwKM0850iOA88rXtS3t1a/view"
+        ]
+      ],
       "notes": "",
       "owner": "Por definir",
       "status": "Por validar"
     },
     {
-      "id": "node_003",
-      "title": "Proceso de ejemplo 03",
+      "id": "operaciones",
+      "title": "Operaciones y proyectos",
       "type": "Proceso",
-      "desc": "Ejemplo de Proceso. Recorre este nodo en el mapa.",
+      "desc": "Alcance, asignación, desarrollo, QA, entrega y soporte.",
       "x": 650,
       "y": 290,
-      "links": [],
+      "links": [
+        [
+          "Proyectos",
+          "https://drive.google.com/file/d/1T2lH4frX2W-8yjofS9uJPgLuf_3Nwejq/view"
+        ]
+      ],
       "notes": "",
       "owner": "Por definir",
       "status": "Por validar"
     },
     {
-      "id": "node_004",
-      "title": "Control de ejemplo 04",
+      "id": "finanzas",
+      "title": "Finanzas y caja",
       "type": "Control",
-      "desc": "Ejemplo de Control. Recorre este nodo en el mapa.",
+      "desc": "Cobros reales, obligaciones, escenarios y conciliación.",
       "x": 1080,
       "y": 290,
-      "links": [],
+      "links": [
+        [
+          "Mapa financiero",
+          "https://drive.google.com/file/d/1mWA7oLDCmJenFJHj5BIHZ-o59DXqL0oj/view"
+        ]
+      ],
       "notes": "",
       "owner": "Por definir",
       "status": "Por validar"
     },
     {
-      "id": "node_005",
-      "title": "Producto reutilizable de ejemplo 05",
+      "id": "ropa",
+      "title": "Plataforma para tiendas",
       "type": "Producto reutilizable",
-      "desc": "Ejemplo de Producto reutilizable. Recorre este nodo en el mapa.",
+      "desc": "Base de Wundeer; implementación asistida estimada en 15 días.",
       "x": 210,
       "y": 555,
-      "links": [],
+      "links": [
+        [
+          "Wundeer",
+          "https://drive.google.com/file/d/1ZBqJGH1HbUh1YDhABBmL9kERAj57ngWF/view"
+        ]
+      ],
       "notes": "",
       "owner": "Por definir",
       "status": "Por validar"
     },
     {
-      "id": "node_006",
-      "title": "Producto reutilizable de ejemplo 06",
+      "id": "restaurantes",
+      "title": "Software para establecimientos",
       "type": "Producto reutilizable",
-      "desc": "Ejemplo de Producto reutilizable. Recorre este nodo en el mapa.",
+      "desc": "Flujo restaurante / POS con pilotos; validar alcance y operación.",
       "x": 505,
       "y": 555,
-      "links": [],
+      "links": [
+        [
+          "Proyectos",
+          "https://drive.google.com/file/d/1T2lH4frX2W-8yjofS9uJPgLuf_3Nwejq/view"
+        ]
+      ],
       "notes": "",
       "owner": "Por definir",
       "status": "Por validar"
     },
     {
-      "id": "node_007",
-      "title": "Producto propio de ejemplo 07",
+      "id": "buenpuente",
+      "title": "Buen Puente",
       "type": "Producto propio",
-      "desc": "Ejemplo de Producto propio. Recorre este nodo en el mapa.",
+      "desc": "MVP turístico pre-lanzamiento; alojamientos, proveedores y reservas.",
       "x": 800,
       "y": 555,
-      "links": [],
+      "links": [
+        [
+          "Carpeta del proyecto",
+          "https://drive.google.com/drive/folders/1CE0IBeKr_vyHIjnzLR97oDujz7ExKLSe"
+        ]
+      ],
       "notes": "",
       "owner": "Por definir",
       "status": "Por validar"
     },
     {
-      "id": "node_008",
-      "title": "Experimento comercial de ejemplo 08",
+      "id": "infoproductos",
+      "title": "Socio invisible",
       "type": "Experimento comercial",
-      "desc": "Ejemplo de Experimento comercial. Recorre este nodo en el mapa.",
+      "desc": "Piloto de infoproductos con creadores; validar antes de producir.",
       "x": 1095,
       "y": 555,
       "links": [],
@@ -97,22 +136,27 @@ export const DEFAULT_GRAPH = {
       "status": "Por validar"
     },
     {
-      "id": "node_009",
-      "title": "Cliente de ejemplo 09",
+      "id": "wundeer",
+      "title": "Wundeer",
       "type": "Cliente",
-      "desc": "Ejemplo de Cliente. Recorre este nodo en el mapa.",
+      "desc": "Prueba de 60 días concluida; reunión comercial pendiente 19/oct.",
       "x": 220,
       "y": 815,
-      "links": [],
+      "links": [
+        [
+          "Ficha Wundeer",
+          "https://drive.google.com/file/d/1ZBqJGH1HbUh1YDhABBmL9kERAj57ngWF/view"
+        ]
+      ],
       "notes": "",
       "owner": "Por definir",
       "status": "Por validar"
     },
     {
-      "id": "node_010",
-      "title": "Cliente de ejemplo 10",
+      "id": "boga",
+      "title": "BOGA",
       "type": "Cliente",
-      "desc": "Ejemplo de Cliente. Recorre este nodo en el mapa.",
+      "desc": "Mantenimiento web activo según Dirección.",
       "x": 510,
       "y": 815,
       "links": [],
@@ -121,10 +165,10 @@ export const DEFAULT_GRAPH = {
       "status": "Por validar"
     },
     {
-      "id": "node_011",
-      "title": "Prospecto de ejemplo 11",
+      "id": "charlie",
+      "title": "Charlie Brown",
       "type": "Prospecto",
-      "desc": "Ejemplo de Prospecto. Recorre este nodo en el mapa.",
+      "desc": "Reunión de negociación martes 20/oct, tarde; cierre no confirmado.",
       "x": 800,
       "y": 815,
       "links": [],
@@ -133,10 +177,10 @@ export const DEFAULT_GRAPH = {
       "status": "Por validar"
     },
     {
-      "id": "node_012",
-      "title": "Prospecto de ejemplo 12",
+      "id": "andrea",
+      "title": "Andrea Ibáñez",
       "type": "Prospecto",
-      "desc": "Ejemplo de Prospecto. Recorre este nodo en el mapa.",
+      "desc": "Propuesta $600.000/mes por catálogo de moda; respuesta pendiente.",
       "x": 1090,
       "y": 815,
       "links": [],
@@ -145,10 +189,10 @@ export const DEFAULT_GRAPH = {
       "status": "Por validar"
     },
     {
-      "id": "node_013",
-      "title": "Area de ejemplo 13",
+      "id": "personas",
+      "title": "Equipo y talento",
       "type": "Area",
-      "desc": "Ejemplo de Area. Recorre este nodo en el mapa.",
+      "desc": "Roles, cargas, vacantes, asignaciones y evaluación. Validar actualidad de dotación.",
       "x": 1390,
       "y": 290,
       "links": [],
@@ -157,10 +201,10 @@ export const DEFAULT_GRAPH = {
       "status": "Por validar"
     },
     {
-      "id": "node_014",
-      "title": "Area de ejemplo 14",
+      "id": "creativo",
+      "title": "Diseño y contenido",
       "type": "Area",
-      "desc": "Ejemplo de Area. Recorre este nodo en el mapa.",
+      "desc": "Brief, identidad, sesiones, edición, aprobaciones y publicaciones.",
       "x": 1390,
       "y": 550,
       "links": [],
@@ -169,10 +213,10 @@ export const DEFAULT_GRAPH = {
       "status": "Por validar"
     },
     {
-      "id": "node_015",
-      "title": "Cliente de ejemplo 15",
+      "id": "candilejas",
+      "title": "Candilejas / 553",
       "type": "Cliente",
-      "desc": "Ejemplo de Cliente. Recorre este nodo en el mapa.",
+      "desc": "Proyecto activo con entregables y validaciones pendientes.",
       "x": 1380,
       "y": 820,
       "links": [],
@@ -181,10 +225,10 @@ export const DEFAULT_GRAPH = {
       "status": "Por validar"
     },
     {
-      "id": "node_016",
-      "title": "Herramienta interna de ejemplo 16",
+      "id": "megadashboard",
+      "title": "DashWeb / Megadashboard",
       "type": "Herramienta interna",
-      "desc": "Ejemplo de Herramienta interna. Recorre este nodo en el mapa.",
+      "desc": "Gestión operativa y tareas. Integración con este lienzo: fase futura.",
       "x": 1650,
       "y": 550,
       "links": [],
@@ -193,10 +237,10 @@ export const DEFAULT_GRAPH = {
       "status": "Por validar"
     },
     {
-      "id": "node_017",
-      "title": "Talento de ejemplo 17",
+      "id": "vacantes",
+      "title": "Vacantes y capacidad",
       "type": "Talento",
-      "desc": "Ejemplo de Talento. Recorre este nodo en el mapa.",
+      "desc": "Perfiles por confirmar; históricamente se priorizaron apoyo audiovisual, redes y modelo.",
       "x": 1650,
       "y": 820,
       "links": [],
@@ -205,610 +249,619 @@ export const DEFAULT_GRAPH = {
       "status": "Por validar"
     },
     {
-      "id": "node_018",
-      "title": "Talento de ejemplo 18",
+      "id": "person_santiago",
+      "title": "Santiago Rosas",
       "type": "Talento",
-      "desc": "Ejemplo de Talento. Recorre este nodo en el mapa.",
+      "desc": "Dirección comercial y estrategia",
       "x": 2650,
       "y": 100,
-      "links": [],
+      "owner": "",
+      "status": "Rol por validar",
       "notes": "",
-      "owner": "Por definir",
-      "status": "Por validar"
+      "links": []
     },
     {
-      "id": "node_019",
-      "title": "Talento de ejemplo 19",
+      "id": "person_manuel",
+      "title": "Manuel",
       "type": "Talento",
-      "desc": "Ejemplo de Talento. Recorre este nodo en el mapa.",
+      "desc": "Coordinación operativa y proyectos",
       "x": 2960,
       "y": 100,
-      "links": [],
+      "owner": "",
+      "status": "Rol por validar",
       "notes": "",
-      "owner": "Por definir",
-      "status": "Por validar"
+      "links": []
     },
     {
-      "id": "node_020",
-      "title": "Talento de ejemplo 20",
+      "id": "person_adechine",
+      "title": "Hadehine / dirección técnica",
       "type": "Talento",
-      "desc": "Ejemplo de Talento. Recorre este nodo en el mapa.",
+      "desc": "Mentoría y supervisión técnica; confirmar nombre en fuentes",
       "x": 3270,
       "y": 100,
-      "links": [],
+      "owner": "",
+      "status": "Rol por validar",
       "notes": "",
-      "owner": "Por definir",
-      "status": "Por validar"
+      "links": []
     },
     {
-      "id": "node_021",
-      "title": "Talento de ejemplo 21",
+      "id": "person_samsu",
+      "title": "Samuel Zuluaga (Samsu)",
       "type": "Talento",
-      "desc": "Ejemplo de Talento. Recorre este nodo en el mapa.",
+      "desc": "Dirección creativa",
       "x": 3580,
       "y": 100,
-      "links": [],
+      "owner": "",
+      "status": "Rol por validar",
       "notes": "",
-      "owner": "Por definir",
-      "status": "Por validar"
+      "links": []
     },
     {
-      "id": "node_022",
-      "title": "Talento de ejemplo 22",
+      "id": "person_estefania",
+      "title": "Estefanía",
       "type": "Talento",
-      "desc": "Ejemplo de Talento. Recorre este nodo en el mapa.",
+      "desc": "UX/UI y redes Wundeer",
       "x": 3890,
       "y": 100,
-      "links": [],
+      "owner": "",
+      "status": "Rol por validar",
       "notes": "",
-      "owner": "Por definir",
-      "status": "Por validar"
+      "links": []
     },
     {
-      "id": "node_023",
-      "title": "Talento de ejemplo 23",
+      "id": "person_isabel",
+      "title": "Isabel",
       "type": "Talento",
-      "desc": "Ejemplo de Talento. Recorre este nodo en el mapa.",
+      "desc": "Ideación y supervisión de sesiones; incorporada recientemente",
       "x": 2650,
       "y": 340,
-      "links": [],
+      "owner": "",
+      "status": "Rol por validar",
       "notes": "",
-      "owner": "Por definir",
-      "status": "Por validar"
+      "links": []
     },
     {
-      "id": "node_024",
-      "title": "Talento de ejemplo 24",
+      "id": "person_jon",
+      "title": "Jon Hander",
       "type": "Talento",
-      "desc": "Ejemplo de Talento. Recorre este nodo en el mapa.",
+      "desc": "I+D, automatización y tecnología",
       "x": 2960,
       "y": 340,
-      "links": [],
+      "owner": "",
+      "status": "Rol por validar",
       "notes": "",
-      "owner": "Por definir",
-      "status": "Por validar"
+      "links": []
     },
     {
-      "id": "node_025",
-      "title": "Talento de ejemplo 25",
+      "id": "person_samueldev",
+      "title": "Ing. Samuel",
       "type": "Talento",
-      "desc": "Ejemplo de Talento. Recorre este nodo en el mapa.",
+      "desc": "Desarrollo full stack y BOGA",
       "x": 3270,
       "y": 340,
-      "links": [],
+      "owner": "",
+      "status": "Rol por validar",
       "notes": "",
-      "owner": "Por definir",
-      "status": "Por validar"
+      "links": []
     },
     {
-      "id": "node_026",
-      "title": "Talento de ejemplo 26",
+      "id": "person_martin",
+      "title": "Martín",
       "type": "Talento",
-      "desc": "Ejemplo de Talento. Recorre este nodo en el mapa.",
+      "desc": "Backend SaaS vertical",
       "x": 3580,
       "y": 340,
-      "links": [],
+      "owner": "",
+      "status": "Rol por validar",
       "notes": "",
-      "owner": "Por definir",
-      "status": "Por validar"
+      "links": []
     },
     {
-      "id": "node_027",
-      "title": "Talento de ejemplo 27",
+      "id": "person_carlitos",
+      "title": "Carlitos",
       "type": "Talento",
-      "desc": "Ejemplo de Talento. Recorre este nodo en el mapa.",
+      "desc": "Frontend, prototipos Amsterdam",
       "x": 3890,
       "y": 340,
-      "links": [],
+      "owner": "",
+      "status": "Rol por validar",
       "notes": "",
-      "owner": "Por definir",
-      "status": "Por validar"
+      "links": []
     },
     {
-      "id": "node_028",
-      "title": "Talento de ejemplo 28",
+      "id": "person_alejandra",
+      "title": "Alejandra Suárez",
       "type": "Talento",
-      "desc": "Ejemplo de Talento. Recorre este nodo en el mapa.",
+      "desc": "Pauta y marketing",
       "x": 2650,
       "y": 580,
-      "links": [],
+      "owner": "",
+      "status": "Rol por validar",
       "notes": "",
-      "owner": "Por definir",
-      "status": "Por validar"
+      "links": []
     },
     {
-      "id": "node_029",
-      "title": "Talento de ejemplo 29",
+      "id": "person_samcam",
+      "title": "Sam Cámara",
       "type": "Talento",
-      "desc": "Ejemplo de Talento. Recorre este nodo en el mapa.",
+      "desc": "Producción audiovisual",
       "x": 2960,
       "y": 580,
-      "links": [],
+      "owner": "",
+      "status": "Rol por validar",
       "notes": "",
-      "owner": "Por definir",
-      "status": "Por validar"
+      "links": []
     },
     {
-      "id": "node_030",
-      "title": "Talento de ejemplo 30",
+      "id": "person_julio",
+      "title": "Julio Cámara",
       "type": "Talento",
-      "desc": "Ejemplo de Talento. Recorre este nodo en el mapa.",
+      "desc": "Producción audiovisual",
       "x": 3270,
       "y": 580,
-      "links": [],
+      "owner": "",
+      "status": "Rol por validar",
       "notes": "",
-      "owner": "Por definir",
-      "status": "Por validar"
+      "links": []
     },
     {
-      "id": "node_031",
-      "title": "Talento de ejemplo 31",
+      "id": "person_steven",
+      "title": "Steven Serna",
       "type": "Talento",
-      "desc": "Ejemplo de Talento. Recorre este nodo en el mapa.",
+      "desc": "Diseño gráfico / edición",
       "x": 3580,
       "y": 580,
-      "links": [],
+      "owner": "",
+      "status": "Rol por validar",
       "notes": "",
-      "owner": "Por definir",
-      "status": "Por validar"
+      "links": []
     },
     {
-      "id": "node_032",
-      "title": "Talento de ejemplo 32",
+      "id": "person_dante",
+      "title": "Dante Chona",
       "type": "Talento",
-      "desc": "Ejemplo de Talento. Recorre este nodo en el mapa.",
+      "desc": "Diseño gráfico / branding",
       "x": 3890,
       "y": 580,
-      "links": [],
+      "owner": "",
+      "status": "Rol por validar",
       "notes": "",
-      "owner": "Por definir",
-      "status": "Por validar"
+      "links": []
     },
     {
-      "id": "node_033",
-      "title": "Proceso de ejemplo 33",
+      "id": "proc_0",
+      "title": "Captación y calificación",
       "type": "Proceso",
-      "desc": "Ejemplo de Proceso. Recorre este nodo en el mapa.",
+      "desc": "Lead → diagnóstico → oportunidad",
       "x": 250,
       "y": 2030,
-      "links": [],
-      "notes": "",
       "owner": "Por definir",
-      "status": "Por validar"
+      "status": "Borrador BPMN; no validado",
+      "notes": "",
+      "links": []
     },
     {
-      "id": "node_034",
-      "title": "Proceso de ejemplo 34",
+      "id": "proc_1",
+      "title": "Cotización y alcance",
       "type": "Proceso",
-      "desc": "Ejemplo de Proceso. Recorre este nodo en el mapa.",
+      "desc": "Brief → propuesta → revisión alcance",
       "x": 600,
       "y": 2030,
-      "links": [],
-      "notes": "",
       "owner": "Por definir",
-      "status": "Por validar"
+      "status": "Borrador BPMN; no validado",
+      "notes": "",
+      "links": []
     },
     {
-      "id": "node_035",
-      "title": "Proceso de ejemplo 35",
+      "id": "proc_2",
+      "title": "Contratación y anticipo",
       "type": "Proceso",
-      "desc": "Ejemplo de Proceso. Recorre este nodo en el mapa.",
+      "desc": "Acuerdo escrito → anticipo → inicio autorizado",
       "x": 950,
       "y": 2030,
-      "links": [],
-      "notes": "",
       "owner": "Por definir",
-      "status": "Por validar"
+      "status": "Borrador BPMN; no validado",
+      "notes": "",
+      "links": []
     },
     {
-      "id": "node_036",
-      "title": "Proceso de ejemplo 36",
+      "id": "proc_3",
+      "title": "Producción y QA",
       "type": "Proceso",
-      "desc": "Ejemplo de Proceso. Recorre este nodo en el mapa.",
+      "desc": "Asignación → implementación → pruebas → aprobación",
       "x": 1300,
       "y": 2030,
-      "links": [],
-      "notes": "",
       "owner": "Por definir",
-      "status": "Por validar"
+      "status": "Borrador BPMN; no validado",
+      "notes": "",
+      "links": []
     },
     {
-      "id": "node_037",
-      "title": "Proceso de ejemplo 37",
+      "id": "proc_4",
+      "title": "Entrega y cierre",
       "type": "Proceso",
-      "desc": "Ejemplo de Proceso. Recorre este nodo en el mapa.",
+      "desc": "Presentación → validación → acta → cobro",
       "x": 1650,
       "y": 2030,
-      "links": [],
-      "notes": "",
       "owner": "Por definir",
-      "status": "Por validar"
+      "status": "Borrador BPMN; no validado",
+      "notes": "",
+      "links": []
     },
     {
-      "id": "node_038",
-      "title": "Proceso de ejemplo 38",
+      "id": "proc_5",
+      "title": "Soporte y renovación",
       "type": "Proceso",
-      "desc": "Ejemplo de Proceso. Recorre este nodo en el mapa.",
+      "desc": "Incidentes → seguimiento → continuidad o salida",
       "x": 2000,
       "y": 2030,
-      "links": [],
-      "notes": "",
       "owner": "Por definir",
-      "status": "Por validar"
+      "status": "Borrador BPMN; no validado",
+      "notes": "",
+      "links": []
     },
     {
-      "id": "node_039",
-      "title": "Proceso de ejemplo 39",
+      "id": "proc_6",
+      "title": "Vinculación y pagos",
       "type": "Proceso",
-      "desc": "Ejemplo de Proceso. Recorre este nodo en el mapa.",
+      "desc": "Identidad → rol → documentación → aprobación → pago",
       "x": 2350,
       "y": 2030,
-      "links": [],
-      "notes": "",
       "owner": "Por definir",
-      "status": "Por validar"
+      "status": "Borrador BPMN; no validado",
+      "notes": "",
+      "links": []
     },
     {
-      "id": "node_040",
-      "title": "Proceso de ejemplo 40",
+      "id": "proc_7",
+      "title": "Contenidos y redes",
       "type": "Proceso",
-      "desc": "Ejemplo de Proceso. Recorre este nodo en el mapa.",
+      "desc": "Ideación → producción → edición → publicación → medición",
       "x": 2700,
       "y": 2030,
-      "links": [],
-      "notes": "",
       "owner": "Por definir",
-      "status": "Por validar"
+      "status": "Borrador BPMN; no validado",
+      "notes": "",
+      "links": []
     },
     {
-      "id": "node_041",
-      "title": "Cliente de ejemplo 41",
+      "id": "proj_0",
+      "title": "BOGA",
       "type": "Cliente",
-      "desc": "Ejemplo de Cliente. Recorre este nodo en el mapa.",
+      "desc": "Mantenimiento y correcciones",
       "x": 270,
       "y": 2600,
-      "links": [],
+      "owner": "",
+      "status": "Estado contractual por verificar",
       "notes": "",
-      "owner": "Por definir",
-      "status": "Por validar"
+      "links": []
     },
     {
-      "id": "node_042",
-      "title": "Cliente de ejemplo 42",
+      "id": "proj_1",
+      "title": "Candilejas",
       "type": "Cliente",
-      "desc": "Ejemplo de Cliente. Recorre este nodo en el mapa.",
+      "desc": "Prototipo y entregas; revisar acuerdo y cronograma",
       "x": 585,
       "y": 2600,
-      "links": [],
+      "owner": "",
+      "status": "Estado contractual por verificar",
       "notes": "",
-      "owner": "Por definir",
-      "status": "Por validar"
+      "links": []
     },
     {
-      "id": "node_043",
-      "title": "Cliente de ejemplo 43",
+      "id": "proj_2",
+      "title": "553",
       "type": "Cliente",
-      "desc": "Ejemplo de Cliente. Recorre este nodo en el mapa.",
+      "desc": "Frente relacionado con Candilejas",
       "x": 900,
       "y": 2600,
-      "links": [],
+      "owner": "",
+      "status": "Estado contractual por verificar",
       "notes": "",
-      "owner": "Por definir",
-      "status": "Por validar"
+      "links": []
     },
     {
-      "id": "node_044",
-      "title": "Cliente de ejemplo 44",
+      "id": "proj_3",
+      "title": "Amsterdam",
       "type": "Cliente",
-      "desc": "Ejemplo de Cliente. Recorre este nodo en el mapa.",
+      "desc": "Tres prototipos; cambios y feedback",
       "x": 1215,
       "y": 2600,
-      "links": [],
+      "owner": "",
+      "status": "Estado contractual por verificar",
       "notes": "",
-      "owner": "Por definir",
-      "status": "Por validar"
+      "links": []
     },
     {
-      "id": "node_045",
-      "title": "Cliente de ejemplo 45",
+      "id": "proj_4",
+      "title": "Harbin",
       "type": "Cliente",
-      "desc": "Ejemplo de Cliente. Recorre este nodo en el mapa.",
+      "desc": "Landing demo y SaaS restaurante",
       "x": 1530,
       "y": 2600,
-      "links": [],
+      "owner": "",
+      "status": "Estado contractual por verificar",
       "notes": "",
-      "owner": "Por definir",
-      "status": "Por validar"
+      "links": []
     },
     {
-      "id": "node_046",
-      "title": "Cliente de ejemplo 46",
+      "id": "proj_5",
+      "title": "Sátiro sushi",
       "type": "Cliente",
-      "desc": "Ejemplo de Cliente. Recorre este nodo en el mapa.",
+      "desc": "Landing demo y restaurante",
       "x": 270,
       "y": 2835,
-      "links": [],
+      "owner": "",
+      "status": "Estado contractual por verificar",
       "notes": "",
-      "owner": "Por definir",
-      "status": "Por validar"
+      "links": []
     },
     {
-      "id": "node_047",
-      "title": "Cliente de ejemplo 47",
+      "id": "proj_6",
+      "title": "Plazoleta Jardín",
       "type": "Cliente",
-      "desc": "Ejemplo de Cliente. Recorre este nodo en el mapa.",
+      "desc": "Proyecto restaurante",
       "x": 585,
       "y": 2835,
-      "links": [],
+      "owner": "",
+      "status": "Estado contractual por verificar",
       "notes": "",
-      "owner": "Por definir",
-      "status": "Por validar"
+      "links": []
     },
     {
-      "id": "node_048",
-      "title": "Cliente de ejemplo 48",
+      "id": "proj_7",
+      "title": "Shoes Colombia",
       "type": "Cliente",
-      "desc": "Ejemplo de Cliente. Recorre este nodo en el mapa.",
+      "desc": "Cliente histórico; validar estado",
       "x": 900,
       "y": 2835,
-      "links": [],
+      "owner": "",
+      "status": "Estado contractual por verificar",
       "notes": "",
-      "owner": "Por definir",
-      "status": "Por validar"
+      "links": []
     },
     {
-      "id": "node_049",
-      "title": "Cliente de ejemplo 49",
+      "id": "proj_8",
+      "title": "Junisama",
       "type": "Cliente",
-      "desc": "Ejemplo de Cliente. Recorre este nodo en el mapa.",
+      "desc": "Cliente/proyecto; validar estado",
       "x": 1215,
       "y": 2835,
-      "links": [],
+      "owner": "",
+      "status": "Estado contractual por verificar",
       "notes": "",
-      "owner": "Por definir",
-      "status": "Por validar"
+      "links": []
     },
     {
-      "id": "node_050",
-      "title": "Cliente de ejemplo 50",
+      "id": "proj_9",
+      "title": "Velvet Globos",
       "type": "Cliente",
-      "desc": "Ejemplo de Cliente. Recorre este nodo en el mapa.",
+      "desc": "Cliente/proyecto; validar estado",
       "x": 1530,
       "y": 2835,
-      "links": [],
+      "owner": "",
+      "status": "Estado contractual por verificar",
       "notes": "",
-      "owner": "Por definir",
-      "status": "Por validar"
+      "links": []
     },
     {
-      "id": "node_051",
-      "title": "Cliente de ejemplo 51",
+      "id": "proj_10",
+      "title": "La Carreta",
       "type": "Cliente",
-      "desc": "Ejemplo de Cliente. Recorre este nodo en el mapa.",
+      "desc": "Cliente/proyecto; validar estado",
       "x": 270,
       "y": 3070,
-      "links": [],
+      "owner": "",
+      "status": "Estado contractual por verificar",
       "notes": "",
-      "owner": "Por definir",
-      "status": "Por validar"
+      "links": []
     },
     {
-      "id": "node_052",
-      "title": "Cliente de ejemplo 52",
+      "id": "proj_11",
+      "title": "La Reserva",
       "type": "Cliente",
-      "desc": "Ejemplo de Cliente. Recorre este nodo en el mapa.",
+      "desc": "Cliente/proyecto; validar estado",
       "x": 585,
       "y": 3070,
-      "links": [],
+      "owner": "",
+      "status": "Estado contractual por verificar",
       "notes": "",
-      "owner": "Por definir",
-      "status": "Por validar"
+      "links": []
     },
     {
-      "id": "node_053",
-      "title": "Cliente de ejemplo 53",
+      "id": "proj_12",
+      "title": "Turismo médico",
       "type": "Cliente",
-      "desc": "Ejemplo de Cliente. Recorre este nodo en el mapa.",
+      "desc": "Concepto; no asumir contrato activo",
       "x": 900,
       "y": 3070,
-      "links": [],
+      "owner": "",
+      "status": "Estado contractual por verificar",
       "notes": "",
-      "owner": "Por definir",
-      "status": "Por validar"
+      "links": []
     },
     {
-      "id": "node_054",
-      "title": "Proceso de ejemplo 54",
+      "id": "comercial_ropa",
+      "title": "Comercialización plataforma moda",
       "type": "Proceso",
-      "desc": "Ejemplo de Proceso. Recorre este nodo en el mapa.",
+      "desc": "15 días estimados por nueva implementación con assets y mini branding; medir horas y costos.",
       "x": 1880,
       "y": 1480,
-      "links": [],
+      "owner": "",
+      "status": "Plan comercial",
       "notes": "",
-      "owner": "Por definir",
-      "status": "Por validar"
+      "links": []
     },
     {
-      "id": "node_055",
-      "title": "Gobierno de ejemplo 55",
+      "id": "manual_fuentes",
+      "title": "Gobierno de fuentes",
       "type": "Gobierno",
-      "desc": "Ejemplo de Gobierno. Recorre este nodo en el mapa.",
+      "desc": "Drive documental como fuente oficial. No confundir los nodos con la base de datos de la empresa.",
       "x": 2140,
       "y": 75,
-      "links": [],
+      "owner": "",
+      "status": "Por validar",
       "notes": "",
-      "owner": "Por definir",
-      "status": "Por validar"
+      "links": [
+        [
+          "Bitácora",
+          "https://docs.google.com/document/d/1Gqmic2Rjc8GVGsGaSUpUwdy1OznIkgw-9yNhG18jdqY/edit"
+        ],
+        [
+          "Entrega agente",
+          "https://docs.google.com/document/d/1Sw8GC99w_ZeYyfvQgrG4YEO-JPlV6mt6wmazw4lTRnc/edit"
+        ]
+      ]
     }
   ],
   "lines": [
     [
-      "node_001",
-      "node_002"
+      "direccion",
+      "comercial"
     ],
     [
-      "node_001",
-      "node_003"
+      "direccion",
+      "operaciones"
     ],
     [
-      "node_001",
-      "node_004"
+      "direccion",
+      "finanzas"
     ],
     [
-      "node_002",
-      "node_005"
+      "comercial",
+      "ropa"
     ],
     [
-      "node_002",
-      "node_008"
+      "comercial",
+      "infoproductos"
     ],
     [
-      "node_003",
-      "node_006"
+      "operaciones",
+      "restaurantes"
     ],
     [
-      "node_003",
-      "node_007"
+      "operaciones",
+      "buenpuente"
     ],
     [
-      "node_002",
-      "node_009"
+      "comercial",
+      "wundeer"
     ],
     [
-      "node_002",
-      "node_011"
+      "comercial",
+      "charlie"
     ],
     [
-      "node_002",
-      "node_012"
+      "comercial",
+      "andrea"
     ],
     [
-      "node_003",
-      "node_010"
+      "operaciones",
+      "boga"
     ],
     [
-      "node_001",
-      "node_013"
+      "direccion",
+      "personas"
     ],
     [
-      "node_013",
-      "node_017"
+      "personas",
+      "vacantes"
     ],
     [
-      "node_003",
-      "node_014"
+      "operaciones",
+      "creativo"
     ],
     [
-      "node_003",
-      "node_016"
+      "operaciones",
+      "megadashboard"
     ],
     [
-      "node_003",
-      "node_015"
+      "operaciones",
+      "candilejas"
     ],
     [
-      "node_033",
-      "node_034"
+      "proc_0",
+      "proc_1"
     ],
     [
-      "node_034",
-      "node_035"
+      "proc_1",
+      "proc_2"
     ],
     [
-      "node_035",
-      "node_036"
+      "proc_2",
+      "proc_3"
     ],
     [
-      "node_036",
-      "node_037"
+      "proc_3",
+      "proc_4"
     ],
     [
-      "node_037",
-      "node_038"
+      "proc_4",
+      "proc_5"
     ],
     [
-      "node_003",
-      "node_041"
+      "operaciones",
+      "proj_0"
     ],
     [
-      "node_003",
-      "node_042"
+      "operaciones",
+      "proj_1"
     ],
     [
-      "node_003",
-      "node_043"
+      "operaciones",
+      "proj_2"
     ],
     [
-      "node_003",
-      "node_044"
+      "operaciones",
+      "proj_3"
     ],
     [
-      "node_003",
-      "node_045"
+      "operaciones",
+      "proj_4"
     ],
     [
-      "node_003",
-      "node_046"
+      "operaciones",
+      "proj_5"
     ],
     [
-      "node_003",
-      "node_047"
+      "operaciones",
+      "proj_6"
     ],
     [
-      "node_003",
-      "node_048"
+      "operaciones",
+      "proj_7"
     ],
     [
-      "node_003",
-      "node_049"
+      "operaciones",
+      "proj_8"
     ],
     [
-      "node_003",
-      "node_050"
+      "operaciones",
+      "proj_9"
     ],
     [
-      "node_003",
-      "node_051"
+      "operaciones",
+      "proj_10"
     ],
     [
-      "node_003",
-      "node_052"
+      "operaciones",
+      "proj_11"
     ],
     [
-      "node_003",
-      "node_053"
+      "operaciones",
+      "proj_12"
     ],
     [
-      "node_001",
-      "node_055"
+      "direccion",
+      "manual_fuentes"
     ],
     [
-      "node_005",
-      "node_054"
+      "ropa",
+      "comercial_ropa"
     ],
     [
-      "node_001",
-      "node_017"
+      "direccion",
+      "vacantes"
     ]
   ]
 };
